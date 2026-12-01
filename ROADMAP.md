@@ -27,6 +27,16 @@
 - [x] 回归：CI 12 项 PASS；三文件 validator 分跑全 PASS（合跑触发跨文件向量重复=聚合功能正确工作）。
 - [x] 计数同步：SKILL/README 4 处 91→92。
 
+## v0.12.2 WS2812 天气时钟灯沉淀（不发版：仅代码上库，无 tag/Release）
+
+- 来源：用户（m06727）@ Downloads/进阶版（F103C8 SPL + ESP-01S Arduino 双芯片，实测上板）。
+- [x] 读码：WS2812 nop 自旋位拆驱动+256 灯帧缓存/HSV 显示五时间模式/双端 ASCII 私有协议（MCU-ESP 对偶状态机）/WiFiManager+Blinker+NTP+心知天气/AHT20+RX8025T/「卡尔曼」固定增益真身。
+- [x] 发现：协议两端复制漂移三处（MCU j 未初始化/字节缺口+字段序错位/跨日不进位）；「卡尔曼」协方差更新被注释=固定增益指数平滑。
+- [x] validator：15 用户文件 4 VIOLATION 全真实（TIM3 ISR R3×2+R5×2）；WS2812.C 55K 应用层 0V0W。
+- [x] 新建 references/ws2812-weather-clock-spl.md（10 节）。
+- [x] 坑 95（对偶协议状态机两端手写复制漂移：权威协议表规矩+回环测试+重试掩盖根因）；总 95 条。
+- [x] SKILL/README/ROADMAP 三索引同步（33 篇/95 坑）。
+
 ## v0.12.1 智能农业双子工程沉淀（不发版：仅代码上库，无 tag/Release）
 
 - 来源：用户（m06663）@ STM32-G + STM32_MAKE（同模板两节点：监测+执行，作者实测上板）。
