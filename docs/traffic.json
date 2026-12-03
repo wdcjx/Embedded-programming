@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "clones": {
-    "total": 2235,
-    "uniques": 1523
+    "total": 2261,
+    "uniques": 1548
   },
   "views": {
-    "total": 1013,
-    "uniques": 406
+    "total": 1142,
+    "uniques": 480
   },
-  "days": 48,
+  "days": 49,
   "since": "2026-10-15",
-  "updated": "2026-12-01"
+  "updated": "2026-12-02"
 }
