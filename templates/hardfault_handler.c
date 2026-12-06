@@ -10,7 +10,8 @@
  *   1. 本文件直接加入工程编译（同名强符号覆盖 startup 文件里的弱符号
  *      HardFault_Handler —— 那个默认是 `B .` 死循环，崩了零信息）。
  *   2. 在别处实现输出通道（覆盖弱符号）：
- *        void hardfault_report(const char *line) { // printf/RTT/LED }
+ *        void hardfault_report(const char *line) { ... }
+ *      函数体自己写：fputc 轮询版串口 / SEGGER RTT / 分级点灯 / 存 RAM。
  *      注意通道必须是「不依赖中断」的（见 hardfault-forensics.md §7）。
  *   3. （可选）main 初始化末尾把 SCB SHCSR 的分 fault 使能位打开，
  *      Mem/Bus/Usage fault 不再升格进 HardFault（文档 §2）。
@@ -25,7 +26,8 @@
  */
 
 #include <stdint.h>
-#include <stdio.h>   /* snprintf */
+#include <stdarg.h>  /* va_list */
+#include <stdio.h>   /* vsnprintf */
 
 /* ---- ARMv7-M 系统控制寄存器（DDI0403E 表 B3-4/B3-15）------------------- */
 #define HF_SCB_VTOR     (*(volatile uint32_t *)0xE000ED08u) /* 向量表基址 */
@@ -46,10 +48,14 @@ __attribute__((weak)) void hardfault_report(const char *line)
 }
 
 /* CFSR 解码输出行缓冲（每行一条，避免一次性格式化超长行） */
-static void hf_line(char *buf, int cap, const char *fmt,
-                    uint32_t a, uint32_t b, uint32_t c)
+static void hf_line(char *buf, int cap, const char *fmt, ...)
 {
-    int n = snprintf(buf, (size_t)cap, fmt, a, b, c);
+    int n;
+    va_list ap;
+
+    va_start(ap, fmt);
+    n = vsnprintf(buf, (size_t)cap, fmt, ap);
+    va_end(ap);
     if (n > 0) { hardfault_report(buf); }
 }
 
