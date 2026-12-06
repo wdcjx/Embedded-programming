@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.12.5
+version: 0.12.6
 description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编译的 C 代码。四条轨——裸机 SPL（标准外设库，默认）/ SPL+FreeRTOS / 裸机 HAL（CubeMX+Keil）/ HAL+FreeRTOS——全部集齐；另沉淀 ThreadX、Zephyr、RT-Thread 移植对比与 Keil/IAR/CMake 三构建体系，覆盖串级/三环 PID、FOC 电机、平衡车、四轴飞控、CAN/Modbus/RS485、温控加热、低功耗/IAP/Bootloader、LVGL/GUI、OLED/LCD 显示、DDS/频谱等实测工程知识。两档模式：快速模式直接生成简单示例；工程纪律模式执行老手纪律（时钟先开、ISR 纪律、volatile 与原子访问、等待带超时，validate_generated.py 静态检查到 VIOLATION 清零）。当用户提到 STM32、单片机、嵌入式、标准库、HAL、CubeMX、FreeRTOS、RTOS、Zephyr、ThreadX、RT-Thread、任务/队列/信号量、CAN、Modbus、LVGL、FOC、PID、电机、平衡车、四轴、无人机、舵机、温控、低功耗、IAP、Bootloader、OLED、LCD、点灯、串口收发、PWM、ADC 采样、I2C/SPI 传感器、生成/编写/审查/检查/规范代码、跑 validate 等需求时使用。
 ---
 
@@ -130,10 +130,11 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/usb-msc-shell-hal.md` | **USB CDC/MSC U 盘/HID/FatFS/LetterShell 时读**：三类共存/双 LUN/W25 磁盘层/环形缓冲红线 |
 | `references/hardfault-forensics.md` | **崩溃/死机/HardFault 时读**：CFSR 速查表/栈帧解读/取证模板接入/复位带证据 |
 | `references/shell-cli-design.md` | **加串口命令调试入口时读**：零依赖最小 shell/ISR 只搬字节/行编辑边界 |
+| `references/attitude-estimation-whitebox.md` | **IMU 姿态角/四元数/欧拉角/DMP/Madgwick/Mahony 时读**：传感器模型/约定陷阱/合成激励单测 |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |
-| `references/known-pitfalls.md` | 已知坑清单 100 条：症状/原因/修法（纪律） |
+| `references/known-pitfalls.md` | 已知坑清单 101 条：症状/原因/修法（纪律） |
 | `templates/main.c` | 裸机 SPL 骨架（SysTick 节拍+非阻塞主循环+printf） |
 | `templates/main_rtos_spl.c` + `templates/FreeRTOSConfig.h` | SPL+FreeRTOS 任务骨架与内核配置模板 |
 | `templates/main_hal.c` | HAL 裸机骨架（CubeMX 对照+手写起点） |

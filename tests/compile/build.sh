@@ -36,6 +36,9 @@ build "hardfault template" templates/hardfault_handler.c
 # 最小 Shell 模板（零依赖：只需 libc + 同目录 shell.h）
 build "shell template"     templates/shell.c
 
+# 姿态滤波模板：纯计算、仅 math.h（-c 只编译不链接，无需 -lm）
+build "attitude template"  templates/attitude_mahony.c
+
 # SPL + FreeRTOS 模板（FreeRTOSConfig.h 在 templates/）
 build "spl-rtos template"  templates/main_rtos_spl.c        \
   -I"$SPL_INC" -I"$CMSIS_INC" -I"$DEVICE_INC" -I"$CONF_INC" \
@@ -49,4 +52,4 @@ if [ "$fail" -ne 0 ]; then
   echo "RESULT: FAIL"
   exit 1
 fi
-echo "RESULT: PASS (5 files compiled)"
+echo "RESULT: PASS (6 files compiled)"

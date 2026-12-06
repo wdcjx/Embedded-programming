@@ -11,9 +11,9 @@ name: compile
 
 on:
   push:
-    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, .github/workflows/build.yml]
+    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, tests/attitude/**, .github/workflows/build.yml]
   pull_request:
-    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, .github/workflows/build.yml]
+    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, tests/attitude/**, .github/workflows/build.yml]
 
 permissions:
   contents: read
@@ -52,3 +52,10 @@ jobs:
           gcc -std=c99 -Wall -Wextra -I templates \
             tests/shell/test_shell.c templates/shell.c -o /tmp/test_shell
           /tmp/test_shell
+      # 姿态滤波器：合成激励单测（真值→理想传感器数据→收敛断言）
+      - name: Host unit test (attitude template)
+        run: |
+          gcc -std=c99 -Wall -Wextra -I templates \
+            tests/attitude/test_attitude.c templates/attitude_mahony.c \
+            -o /tmp/test_att -lm
+          /tmp/test_att

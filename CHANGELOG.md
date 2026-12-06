@@ -1,5 +1,10 @@
 # CHANGELOG — embed 技能
 
+## v0.12.6（2026-12-06）
+
+- 新增 `templates/attitude_mahony.c` + `.h`：六轴 Mahony 白盒姿态滤波（零依赖，模长门限+在线零偏估计）；`tests/attitude/` 合成激励单测 19 断言（零偏稳态与积分收敛精确命中理论值）。
+- 新增 `references/attitude-estimation-whitebox.md`（11 节）；坑 101（姿态黑盒家族）。
+
 ## v0.12.5（2026-12-06）
 
 - 新增 `templates/shell.c` + `shell.h`：零依赖最小串口命令终端（ISR 只搬字节/环形缓冲/行编辑/原地分词/命令表/weak 输出通道），主机单测 29 断言 + arm-gcc 真编双绿。
