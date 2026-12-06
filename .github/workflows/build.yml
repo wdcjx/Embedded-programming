@@ -11,9 +11,9 @@ name: compile
 
 on:
   push:
-    paths: [templates/**, examples/**, tests/compile/**, .github/workflows/build.yml]
+    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, .github/workflows/build.yml]
   pull_request:
-    paths: [templates/**, examples/**, tests/compile/**, .github/workflows/build.yml]
+    paths: [templates/**, examples/**, tests/compile/**, tests/shell/**, .github/workflows/build.yml]
 
 permissions:
   contents: read
@@ -45,3 +45,10 @@ jobs:
         run: |
           chmod +x tests/compile/build.sh
           SPL_DIR=/tmp/spl FREERTOS_DIR=/tmp/freertos tests/compile/build.sh
+      # 主机侧行为测试：模板不只要编过，还要在 x86 上真跑
+      # （编译只能证明语法/类型，行编辑与分词的手感必须可执行断言）
+      - name: Host unit test (shell template)
+        run: |
+          gcc -std=c99 -Wall -Wextra -I templates \
+            tests/shell/test_shell.c templates/shell.c -o /tmp/test_shell
+          /tmp/test_shell

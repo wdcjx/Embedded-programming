@@ -2,6 +2,17 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.12.5 最小 Shell 模板·知识缺口第一梯队收官（不发版）
+
+- 来源：用户 m07184「最小 Shell 模板」= v0.12.4 汇报中提议的排期项。定位不是再抄一个 LetterShell，而是"命令 ≤20 条时的零依赖最小终端"。
+- [x] **templates/shell.h + shell.c（~420 行零依赖）**：三层分离——ISR 侧 `shell_feed_isr` 只搬字节进环形缓冲（满则丢新+rx_dropped++）／主循环 `shell_poll` 行编辑状态机（可打印回显、退格 `"\b \b"`、CR 执行、LF 吞掉、ESC CSI+SS3 整段吞、超长整行丢弃不截断）／`shell_exec` 原地空格分词→argv[]（超 `SHELL_MAX_ARGS` 整条拒绝）→内置 help→命令表线性查找→非 0 rc 自动回显 `[rc=N]`；输出走 weak `shell_write`（默认黑洞，强制用户显式接串口）；`shell_printf` 用 vsnprintf 固定缓冲；配置三宏带 `#error` 编译期校验。
+- [x] **tests/shell/test_shell.c（29 断言，gcc 真跑）**：强符号覆盖输出抓取、14 组用例覆盖执行/退格/未知命令/参数超限/超长恢复/CRLF 只执行一次/ESC 忽略/rc 回显/数值解析/分片喂入/环形缓冲溢出恢复。**首跑抓到真 bug**：ESC O 序列（SS3）的尾字节会被当普通字符写进行缓冲——修 esc 状态机后全过。
+- [x] **真实编译与 CI**：`tests/compile/build.sh` 加第 5 个目标（零 -I）；`build.yml` 新增 Host unit test 步骤（gcc 编单测并执行）+ paths 加 `tests/shell/**`。
+- [x] **references/shell-cli-design.md（9 节）**：五种调试入口选型表（纯 printf/本模板/LetterShell/FreeRTOS+CLI/自研杂烩）、分层并发模型三条铁律（ISR 只搬字节/解析在主循环/SPSC，对照坑 68/84/92/94）、API 与三种集成（裸机/RTOS/USB CDC，忌抄拼接缓冲坑 96）、行编辑规则表、分词规则（明确不支持引号）、输出通道纪律（轮询型，fault 现场也能打）、命令套路、扩展边界表（历史/补全/子命令/段导出 → 换 LetterShell）、生成检查单 8 条。
+- [x] **坑 100 入库**：模板类代码不真编译=未验证（v0.12.4 的注释嵌套 + 固定元数 printf 封装两次 CI 失败自证；规矩=模板必进交叉编译 CI/注释块禁嵌套标记/变参一律 vsnprintf）。
+- [x] 索引同步：SKILL 资源表加行+修一处破损表格行+坑计数 98→100+frontmatter version 0.12.5；README 能力表新增「调试终端与交互」行+四处计数+文件树四行+英文段同步；CHANGELOG 补 0.12.5。
+- [ ] 真机串口在线验证（需板子）；多任务并发打印（需锁，已在文档 §6 声明为未验证）。
+
 ## v0.12.3 USB 全栈沉淀·知识缺口第一梯队补齐（不发版：仅代码上库，无 tag/Release）
 
 - 来源：用户问「还有哪些方面的知识需要补充」（m06787）→ 盘点出第一梯队四缺口（USB CDC/SDIO+FatFS/HardFault 取证/Shell）→ 用户 @Downloads/spark-plan_-app-master/ 交来 USB 三类+FATFS+Shell 三合一工程，一次补齐其中三个方向。

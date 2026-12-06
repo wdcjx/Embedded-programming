@@ -1,5 +1,11 @@
 # CHANGELOG — embed 技能
 
+## v0.12.5（2026-12-06）
+
+- 新增 `templates/shell.c` + `shell.h`：零依赖最小串口命令终端（ISR 只搬字节/环形缓冲/行编辑/原地分词/命令表/weak 输出通道），主机单测 29 断言 + arm-gcc 真编双绿。
+- 新增 `references/shell-cli-design.md`（9 节）；坑 100（模板类代码不真编译=未验证）。
+- 0.12.1~0.12.4（智能农业、进阶版天气时钟、USB 全栈、HardFault 取证）详见 ROADMAP。
+
 ## v0.12.0（2026-11-17）
 
 - **validator 1.1.0**：规则 ID R1~R15/R99 集中映射；`--format json` 输出（CI/工具可解析）；新规则 R13 GPIO 端口存在性（按芯片密度）；修复 neutralize 抹字符串导致 RTOS 检测失明的真实缺陷。
