@@ -128,6 +128,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/ws2812-weather-clock-spl.md` | **WS2812 灯环时钟/双芯片私有协议/Arduino ESP 侧时读**：nop 位拆驱动/HSV 显示/协议表教训 |
 | `references/smart-agri-aliyun-mqtt-hal.md` | **阿里云 IoT/ESP-AT MQTT/coreJSON/继电器执行器时读**：MQTTPUB 转义/零拷贝解析/时间片 |
 `references/usb-msc-shell-hal.md` | **USB CDC/MSC U 盘/HID/FatFS/LetterShell 时读**：三类共存/双 LUN/W25 磁盘层/环形缓冲红线 |
+| `references/hardfault-forensics.md` | **崩溃/死机/HardFault 时读**：CFSR 速查表/栈帧解读/取证模板接入/复位带证据 |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |

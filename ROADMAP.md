@@ -12,6 +12,16 @@
 - [x] SKILL.md 资源表+坑 95→98；README 能力表新增「USB 设备与桌面外设」行+坑 95→98×4 处+知识层 33→34 篇+英文段（34 on-demand+USB 外设行）+文件树加行。
 - [~] 知识缺口第一梯队剩余：HardFault 取证（寄存器转储+栈回溯）无实测工程，待样本。
 
+## v0.12.4 HardFault 取证落地·知识缺口第一梯队收官（不发版）
+
+- 来源：用户 m06787 第一梯队第 3 项。m07030 用户选定方案（引用原文确认）。
+- [x] **templates/hardfault_handler.c**（零依赖单文件，233 行）：asm 入口判 EXC_RETURN bit2 定栈（MSP/PSP）→ hardfault_capture_c 转储栈帧 R0-R3/R12/LR/PC/xPSR+HFSR（FORCED/VECTTBL）+CFSR 三段逐位解码（UFSR 7 位/BFSR 6 位/MMFSR 5 位，每条附中文根因提示）+BFAR/MMFAR 带 VALID 校验+栈现场前后 8 word；报告走弱符号 hardfault_report（用户接轮询通道）+bkpt 停机；寄存器地址手写 0xE000ED28 等（ARMv7-M DDI0403E），不 include 任何设备头——SPL/HAL/任何工具链通吃。
+- [x] **tests/compile/build.sh 第 4 个编译目标**：hardfault template 零 -I 编译（本地无 arm-gcc，CI 验证）；validator --density md PASS 0V0W。
+- [x] **references/hardfault-forensics.md（9 节）**：20+ 工程崩溃黑盒反面考古（CubeMX Error_Handler 同款死循环 grep 实证/SPL 弱符号 B.）/fault 家族与升格机制（SHCSR 使能位/FORCED 解读）/栈帧解剖/CFSR 三段速查表（逐位症状→常见代码根因）/模板三步接入/报告解读 5 分钟工作流（addr2line）/fault 上下文打印纪律（报告通道必须轮询型，DMA printf 会再 fault）/死法二选一（停机保现场 vs NoInit RAM 复位带证据）/生成检查单 6 条。
+- [x] **坑 99 入库**：崩溃黑盒死法家族（20+ 工程零取证；量产最贵故障类；接坑两细节=报告通道轮询型+NoInit 跨重启证据）。
+- [x] SKILL 资源表加 hardfault-forensics 行+坑 98→99；README 能力表「崩溃取证与调试」行+坑 98→99×3+知识层 34→35 篇+英文段 34→35+文件树 references+templates 两行。
+- 诚实声明：编译级验证≠真机崩溃现场验证；寄存器语义出自 DDI0403E；无真机崩溃回溯样本（待现场故障复用）。
+
 ## v0.11.7 外部审查清单·工程化补强（不发版：仅代码上库，无 tag/Release）
 
 - 来源：用户转发的第二轮审查建议清单（m06429，高/中/低三梯队 + 克制清单）。

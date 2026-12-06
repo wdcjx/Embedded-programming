@@ -30,6 +30,9 @@ build() {  # build <label> <file> <extra -I ...>
 build "spl-bare template"  templates/main.c                 -I"$SPL_INC" -I"$CMSIS_INC" -I"$DEVICE_INC" -I"$CONF_INC"
 build "spl-bare example"   examples/blink_uart_demo/main.c  -I"$SPL_INC" -I"$CMSIS_INC" -I"$DEVICE_INC" -I"$CONF_INC"
 
+# HardFault 取证模板（零依赖：手写寄存器地址，无任何 -I）
+build "hardfault template" templates/hardfault_handler.c
+
 # SPL + FreeRTOS 模板（FreeRTOSConfig.h 在 templates/）
 build "spl-rtos template"  templates/main_rtos_spl.c        \
   -I"$SPL_INC" -I"$CMSIS_INC" -I"$DEVICE_INC" -I"$CONF_INC" \
@@ -43,4 +46,4 @@ if [ "$fail" -ne 0 ]; then
   echo "RESULT: FAIL"
   exit 1
 fi
-echo "RESULT: PASS (3 files compiled)"
+echo "RESULT: PASS (4 files compiled)"
