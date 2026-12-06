@@ -2,6 +2,16 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.12.3 USB 全栈沉淀·知识缺口第一梯队补齐（不发版：仅代码上库，无 tag/Release）
+
+- 来源：用户问「还有哪些方面的知识需要补充」（m06787）→ 盘点出第一梯队四缺口（USB CDC/SDIO+FatFS/HardFault 取证/Shell）→ 用户 @Downloads/spark-plan_-app-master/ 交来 USB 三类+FATFS+Shell 三合一工程，一次补齐其中三个方向。
+- [x] **新建 references/usb-msc-shell-hal.md（10 节）**：F103RCTx（HD 档=SDIO+USB_OTG_FS 双齐全最低价档，选型分档表 C8T6 对比）；**USB 三类共存首见**（CDC 虚拟串口+MSC 双 LUN U 盘（W25Q64 LUN0+SD LUN1）+CUSTOM HID 多媒体键）；CDC 数据链与拼接缓冲真 bug（memcpy 累加长度越界）；LetterShell 移植三件套（write 注入/主循环喂字节/SHELL_EXPORT_CMD 链接器段导出+Log 伴生彩色日志）；FatFS 双卷+user_diskio 四函数+W25QXX 读改写整扇区（4KB 栈缓冲+按需擦除+磨损放大 8 倍）；KeyValue 文本配置文件系统（Dict 链表+setting.txt U 盘直改）；MSC STORAGE 双 LUN 六回调；WS2812 驱动三版对比表（nop 自旋/PWM+DMA 双缓冲/PWM+DMA CCR 数组+复制 HAL 内核函数挂自定义回调）；MulTask 链表时间片调度器（Tick/Loop 分离+idle 兜底+相位错开）+裸机多任务五样本横向对比表。
+- [x] **坑 96/97/98 入库**：96=USB CDC 接收拼接 memcpy 长度用累加总值（第二包起越界读+写穿 512B 缓冲；正确用本包 *Len，根治=环形缓冲）；97=CubeMX get_fattime 默认返回 0（全部新文件时间戳 1980/FAT 零点，排序/增量备份/日志轮转全失真；接 RTC 公式入坑）；98=对象化 API 半吊子（参数收对象指针、实现用全局 temp 单例，多实例假象+ISR 共享非 volatile；检查法=grep 文件级指针+API 又收对象参数的组合）。
+- [x] **validator 实测**（1.1.0 --density hd，14 用户文件）：KeyValue.c 3V1W（R8 malloc×3，坑 66 同款）、ws2812.c 3V（R8×2+R3 temp 非 volatile）全真实；**盲区记录**：usb_rx_len 中断写主循环读非 volatile 未被抓——CDC_Receive_FS 是 HAL 回调（无 IRQHandler 名、不在 it.c），单文件分析原理性识别不了中断上下文，生成时靠纪律清单人工兜底。
+- [x] 实测状态声明：仓库 HEAD main()=WS2812 六彩测试循环，完整应用整段注释保留（坑 46 家族：仓库≠可用状态）——文档按注释代码提取设计，如实标注。
+- [x] SKILL.md 资源表+坑 95→98；README 能力表新增「USB 设备与桌面外设」行+坑 95→98×4 处+知识层 33→34 篇+英文段（34 on-demand+USB 外设行）+文件树加行。
+- [~] 知识缺口第一梯队剩余：HardFault 取证（寄存器转储+栈回溯）无实测工程，待样本。
+
 ## v0.11.7 外部审查清单·工程化补强（不发版：仅代码上库，无 tag/Release）
 
 - 来源：用户转发的第二轮审查建议清单（m06429，高/中/低三梯队 + 克制清单）。
