@@ -10,7 +10,7 @@
  *   1. 本文件直接加入工程编译（同名强符号覆盖 startup 文件里的弱符号
  *      HardFault_Handler —— 那个默认是 `B .` 死循环，崩了零信息）。
  *   2. 在别处实现输出通道（覆盖弱符号）：
- *        void hardfault_report(const char *line) { /* printf/RTT/LED */ }
+ *        void hardfault_report(const char *line) { // printf/RTT/LED }
  *      注意通道必须是「不依赖中断」的（见 hardfault-forensics.md §7）。
  *   3. （可选）main 初始化末尾把 SCB SHCSR 的分 fault 使能位打开，
  *      Mem/Bus/Usage fault 不再升格进 HardFault（文档 §2）。
