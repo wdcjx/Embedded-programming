@@ -1,5 +1,10 @@
 # CHANGELOG — embed 技能
 
+## v0.13.2（2026-12-08）
+
+- references 速查索引（规范 §6.4「>100 行加目录」落地）：known-pitfalls.md 头部新增「域速查」表（14 领域 × 101 坑全覆盖，症状触发词 → 坑号直达）；stm32-stdperiph-api.md / peripheral-recipes.md / hal-basics.md 头部各加节速查表（节 → 何时读）。
+- SKILL.md 资源表四行同步注明速查入口；版本 0.13.2。
+
 ## v0.13.1（2026-12-07）
 
 - 对照《AI Skill 工程设计规范》外部审查：补齐 L3 硬性项「否定边界」——description 末尾新增不适用条款（ESP32/Arduino/树莓派/PC 编程/纯电路设计，含分流目标）与 GD32/CH32 兼容芯实测边界声明、优先级声明。

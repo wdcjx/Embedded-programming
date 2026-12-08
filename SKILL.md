@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.13.1
+version: 0.13.2
 description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编译的 C 代码。四条轨——裸机 SPL（标准外设库，默认）/ SPL+FreeRTOS / 裸机 HAL（CubeMX+Keil）/ HAL+FreeRTOS——全部集齐；另沉淀 ThreadX、Zephyr、RT-Thread 移植对比与 Keil/IAR/CMake 三构建体系，覆盖串级/三环 PID、FOC 电机、平衡车、四轴飞控、CAN/Modbus/RS485、温控加热、低功耗/IAP/Bootloader、LVGL/GUI、OLED/LCD 显示、DDS/频谱等实测工程知识。两档模式：快速模式直接生成简单示例；工程纪律模式执行老手纪律（时钟先开、ISR 纪律、volatile 与原子访问、等待带超时，validate_generated.py 静态检查到 VIOLATION 清零）。当用户提到 STM32、单片机、嵌入式、标准库、HAL、CubeMX、FreeRTOS、RTOS、Zephyr、ThreadX、RT-Thread、任务/队列/信号量、CAN、Modbus、LVGL、FOC、PID、电机、平衡车、四轴、无人机、舵机、温控、低功耗、IAP、Bootloader、OLED、LCD、点灯、串口收发、PWM、ADC 采样、I2C/SPI 传感器、生成/编写/审查/检查/规范代码、跑 validate 等需求时使用。不适用于：ESP32/Arduino/树莓派等非 STM32 平台任务（转交对应平台技能）、PC/服务器端编程、纯电路与 PCB 设计；GD32/CH32 等国产兼容芯仅 F1 SPL 有实测（桌面宠物工程实证：工程零改动直烧），生成时按 STM32 对应系列处理并声明差异。同类 STM32 任务优先本技能。
 ---
 
@@ -95,14 +95,14 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 
 | 文件 | 何时读 |
 |---|---|
-| `references/stm32-stdperiph-api.md` | 查 SPL API 签名/密度宏/启动文件/FLASH 读写与 UID（§13） |
-| `references/peripheral-recipes.md` | 典型外设配方（点灯/串口/PWM/ADC/I2C/SPI/看门狗）+传感器小抄+参数掉电保存（§15） |
+| `references/stm32-stdperiph-api.md` | 查 SPL API 签名/密度宏/启动文件/FLASH 读写与 UID（§13）；文档头部有节速查表 |
+| `references/peripheral-recipes.md` | 典型外设配方（点灯/串口/PWM/ADC/I2C/SPI/看门狗）+传感器小抄+参数掉电保存（§15）；头部节速查 |
 | `references/freertos-spl-integration.md` | SPL+FreeRTOS 集成（文件清单/向量接管/FromISR/Keil SOP） |
 | `references/oled-ssd1306.md` | 驱动 SSD1306 0.96" OLED（I2C/SPI 双版） |
 | `references/fsmc-lcd-ili9341.md` | FSMC 并口 TFT-LCD（ILI9341/9328） |
 | `references/f4-family-notes.md` | **生成 F4 先读**：时钟树模板/F1→F4 差异/换轨清单 |
 | `references/gsm-at-sms.md` | GSM AT 短信报警（注网/CMGS/超时范式/节流） |
-| `references/hal-basics.md` | HAL 轨入门：CubeMX 工作流/句柄/回调=F1 坑/RTOS 铁律 |
+| `references/hal-basics.md` | HAL 轨入门：CubeMX 工作流/句柄/回调=F1 坑/RTOS 铁律；头部节速查 |
 | `references/hal-driver-patterns.md` | HAL 第三方驱动范式（I2C/SPI 时序/DWT 延时/传感器/通信移植层） |
 | `references/display-storage-hal.md` | LCD 四总线（SPI/FSMC/FMC/LTDC+DMA2D）+SDRAM+QSPI 器件级 |
 | `references/freertos-hal-integration.md` | HAL+FreeRTOS 集成（时基 TIM/三宏联动/双堆模型） |
@@ -136,7 +136,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |
-| `references/known-pitfalls.md` | 已知坑清单 101 条：症状/原因/修法（纪律） |
+| `references/known-pitfalls.md` | 已知坑清单 101 条：先查头部「域速查」按症状定位领域再跳条目（纪律） |
 | `templates/main.c` | 裸机 SPL 骨架（SysTick 节拍+非阻塞主循环+printf） |
 | `templates/main_rtos_spl.c` + `templates/FreeRTOSConfig.h` | SPL+FreeRTOS 任务骨架与内核配置模板 |
 | `templates/main_hal.c` | HAL 裸机骨架（CubeMX 对照+手写起点） |

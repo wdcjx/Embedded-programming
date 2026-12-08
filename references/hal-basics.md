@@ -1,6 +1,21 @@
 # HAL 基础（CubeMX + Keil，锚定 F103C8T6）
 
 > 本技能 HAL 轨（v0.5 起）。覆盖：CubeMX 工作流纪律、句柄模型、SPL→HAL 对照、回调中断范式、F1 特有坑。
+
+## 节速查
+
+| 节 | 何时读 |
+|---|---|
+| 1 芯片时钟锚定 | 每次生成前 |
+| 2 CubeMX 要点 | 新建工程 |
+| 3 USER CODE 区纪律 | 改生成代码 |
+| 4 SPL→HAL 心智对照 | 从 SPL 切 HAL |
+| 5 中断回调范式 | 任何回调/ISR |
+| 6 validator HAL 规则 | 跑检查前 |
+| 7 F1 起步坑 | HAL + F1 |
+| 8 HAL+FreeRTOS 铁律 | RTOS 组合 |
+| 9 进阶配方四则 | 双 ADC/DAC 三角波/RTC Tamper/WWDG |
+
 > HAL+FreeRTOS 完整集成（时基迁移细则/内核配置模板）尚未沉淀，用户要 RTOS 组合时按 §8 铁律执行并如实说明边界。
 
 ## 1. 芯片与时钟锚定（与 SPL 轨同一块板）
