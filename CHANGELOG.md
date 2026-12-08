@@ -1,5 +1,9 @@
 # CHANGELOG — embed 技能
 
+## v0.13.3（2026-12-08）
+
+- peripheral-recipes.md 新增 §16「测量标定与自动量程」（STM32_VAMeter 实测沉淀）：三点分段线性标定（首段过零+分段基底）+ 拟合/标定双模式运行时切换 + 双前端自动量程（滤波后饱和检测判据）+ 标定 UI 一条龙 + 踩坑实录（坑 67/57/91/44 全家族命中，无新坑）。节速查表同步加行。
+
 ## v0.13.2（2026-12-08）
 
 - references 速查索引（规范 §6.4「>100 行加目录」落地）：known-pitfalls.md 头部新增「域速查」表（14 领域 × 101 坑全覆盖，症状触发词 → 坑号直达）；stm32-stdperiph-api.md / peripheral-recipes.md / hal-basics.md 头部各加节速查表（节 → 何时读）。
