@@ -1,5 +1,12 @@
 # CHANGELOG — embed 技能
 
+## v0.13.6（2026-12-08）
+
+- 新建 references/ble-wb55-gatt-hal.md（读码样本，非上板）：STM32WB 双核 BLE 全栈拆解（abluethingincloud 双版本工程 + stm32-hotspot 扩展 ATT 样例）——双核模型（M4 应用+M0+ 无线核/IPCC/MB_MEM 专段/TL 三缓冲池）、SHCI 启动序列（OPTVERR 清除→Reset IPCC→C2 Ready→Config→BLE Init）、三事件泵（FreeRTOS 信号量 vs sequencer SetTask 同构映射表）、GATT 自定义服务三步范式（SVCCTL 注册→add_service max_attr_record→add_char 属性/权限配对）、UUID 128 倒序、广播管理（快慢两档+60s 降档+断连重启+manuf_data）、BD 地址三级回退（UDN/OTP/静态）、扩展 ATT 509B 三段拼+MTU 协商前置、WB15 HSE 直跑无 PLL vs WB55 100MHz、bug 清单 8 条、生成检查单 10 条。
+- 坑 105 入库：空调试宏参数洗白（`#define PRINT_MESG_DBG(...)` 空参数宏不进语义检查→西班牙语粘贴残留变量 resultado/SUARTContexto 零编译错误存活发布；规矩=空调试宏写 if(0) IIFE 保类型检查+读码不信调试分支）。
+- 坑 106 入库：能力协商前置链断裂（扩展 ATT 在 MTU 交换前调用=静默截断；分段 byte_count=243 由协商 MTU 推导写死即错；规矩=协商进初始化序列+校验返回值+协商值从变量推导+未协商降级常规路径）。域速查表新增 BLE/无线与协商链行。
+- SKILL.md 资源表新增 ble-wb55-gatt-hal 行（坑 104→106，version 0.13.6）；README 能力表新增「STM32WB 双核 BLE」行（📖 读码样本标记）+坑/文档计数同步（39→40 篇）+文件树加行；validator 9 用户文件 --density f4 全 PASS（0V/2W R12 提醒性，WB 向量表为 validator 边界外如实声明）。
+
 ## v0.13.5（2026-12-08）
 
 - 新建 references/canopen-node-porting.md（读码样本，非上板）：CANopenNode v4 + Easy-Port（NUCLEO-F303RE 样例）协议栈移植全链路拆解——双仓库三层目录契约（stack 永不改/driver 跟项目/hardware 跟硬件）、v4 三层线程契约（RX 预处理→RT 线程→普通线程+CO_FLAG）、通信复位环（CO_RESET_COMM≠重启）、STM32F303 落地（三函数接入/HAL 挂点/500kbps 位时序）、与官方契约的偏差表、CANopen 帧 ID 最小常识表（NMT/心跳/EMCY/PDO/SDO+状态机，手写帧级从机用）、bug 清单 8 条、生成检查单 7 条（手写帧级 vs 移植整栈选型）。

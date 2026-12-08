@@ -20,6 +20,7 @@
 | 读码考古/编码/复制扩散 | 17, 27, 29, 30, 35, 36, 37, 46, 47, 48, 63, 95 | 接手工程先扫这组；GBK 乱码；switch 贯穿；注释漂移 |
 | 内存与代码卫生 | 11, 18, 23, 98 | 大数组启动硬错；sprintf 越界；SPL shim；半吊子对象化 |
 | 黑盒与未验证 | 99, 100, 101 | 崩溃零取证；模板没真编；姿态输出错位 |
+| BLE/无线与协商链 | 105, 106 | 调试分支引用不存在变量；扩展功能静默截断；协商前置断裂 |
 
 
 1. **波特率/延时全错**
@@ -255,3 +256,7 @@
 103. **协议栈移植的空锁宏当装饰：模板里的 `CO_LOCK_*`/`*_ENTER_CRITICAL` 空展开是待填契约不是可选项**：CANopenNode 官方 CO_driver.h 把三对临界区宏（`CO_LOCK_CAN_SEND`/`CO_LOCK_EMCY`/`CO_LOCK_OD`）列为 target 必填契约——它们守护的是「CAN RX 中断、1ms 定时器中断、主循环」三个上下文共享的栈对象（CANtxCount、EMCY 计数、OD 变量）。Easy-Port 移植层全部空展开直接上板（NUCLEO-F303RE 演示通过）：低流量/无错误时一切正常，高流量或错误风暴时三上下文无互斥踩同一批状态——症状是「偶发通信错乱、抓不到复现」。这是移植带线程模型的库的通病：模板作者留空 = 「由移植者按目标填」，不是「可以不填」。规矩：①引入任何协议栈/RTOS 库，先 grep 它的锁面（`_LOCK`、`ENTER_CRITICAL`、`portENTER`、`mutex`）逐个确认有实现，空展开=移植未完成；②裸机填法=关对应中断源（RX 锁关 CAN 中断、OD 锁关 1ms 中断），RTOS 填法=mutex 或挂最高优先级；③把「锁宏清单+各自实现」写进交付文档（对应 references/canopen-node-porting.md §6 偏差表）；④验收用高压流量+人为注错（拔线/错误帧）跑并发场景。
 
 104. **ISR 调用链上的发送忙等：SDO 回包把「等 CAN 发完」搬进优先级 0 的中断**：Easy-Port 的 `xCANTransmitMessage` 用 `while(HAL_CAN_IsTxMessagePending(&hcan, mailbox));` 无超时忙等，而它被 `CO_CANsend` 调用、`CO_CANsend` 又在 CAN RX ISR（`HAL_CAN_RxFifo0MsgPendingCallback → CO_CANinterrupt`，NVIC 优先级 0/0）的回调链上——收到一条 SDO 请求→栈在 ISR 里组回包→ISR 里忙等硬件发完。平时几微秒就过去；**bus-off 时（CubeMX 默认 AutoRetransmission=DISABLE，掉线后 TXRQ 永不完成）这个 while 成了优先级 0 中断里的死循环，整机冻结**，连看门狗若在中断里喂（坑 44）都救不回。这是坑 45（NRF Send 死等 IRQ）在 CAN 上的翻版，且加了「中断优先级天花板」放大器。规矩：①发送一律异步——裸机挂 TX 空中断续发/轮询发送队列，RTOS 从任务发；②**顺着回调链画调用图**：任何「收包处理」路径上不允许出现忙等/阻塞调用（含日志 printf、Flash 擦写）；③bus-off 必须有中断检测+软件恢复序列（重启外设重配），不能指望 AutoRetransmission；④中断优先级与最长 ISR 路径预算一起评审——优先级 0 意味着没有能打断它救场的代码。参照 references/canopen-node-porting.md §6/§8。
+
+105. **空调试宏参数洗白：`#define DBG_MSG(...)` 无函数体，参数里的烂代码从不过编译**：STM32WB BLE 样例（abluethingincloud）错误日志参数里出现 `resultado`、`SUARTContexto.fechaHoraHandle`——别的（西班牙语）项目粘贴来的变量名，全工程零定义，C 语言里本该编译报错，却「能跑能发布」。机制：`dbg_trace.h` 在 CFG_DEBUG_TRACE_FULL/LIGHT 均为 0 时定义 `#define PRINT_MESG_DBG(...)`（空参数宏）→调试宏参数**不进预处理器语义检查**（未定义标识符/类型错误/悬空字段全免疫）→调试分支成为代码审查盲区。三重巧合才存活：作者复用 DIS 服务的调试开关（蹭别人的宏）+顶层 TRACE 关闭+空参数定义。这是坑 47（switch 贯穿）与坑 69（复制扩散）的近亲但机制独立——不是逻辑分支漏走，是编译器根本没看见。规矩：①空调试宏写成 `#define DBG(...) do{ if(0) printf(__VA_ARGS__); }while(0)`——类型检查保留、零运行时开销（IIFE 假分支惯用法）；②读第三方工程不能假设「能编译=所有代码正确」，调试宏参数是盲区，grep 宏定义确认 sink 再信分支里的代码；③自己的项目把「调试宏必须语义可检」写进 code review 清单。参照 references/ble-wb55-gatt-hal.md §9-1。
+
+106. **能力协商前置链断裂：扩展 ATT/长包功能在 MTU 交换成功前调用=静默失败或截断**：STM32WB 扩展通知（509B）样例的调用链是「aci_att_exchange_mtu 协商 → Server_RX_MTU 提升 → 三段 aci_gatt_update_char_value_ext(offset/byte_count 与协商值联动)」，每一段的 byte_count=243 由协商 MTU 推导（247-4）——协商没发生（默认 ATT_MTU 23）时：扩展写拒绝/截断、分段尺寸全错，且多数栈不报显式错误码，上层只看到「数据怎么少了」。BLE/DLE/DMP/加密协商全是同族：**协商是功能的前置条件，不是可选项**，顺序颠倒的症状恰好是「静默性能退化」最难查。规矩：①生成任何「协商依赖」功能，把协商步骤放进初始化序列并校验返回的协商值；②协商值参与计算的地方（分段尺寸/缓冲尺寸）从变量推导，不写死常数（该样例写死 243 恰好配 247，MTU 换 517 就全错）；③功能失败先查「前置协商是否成功」再看功能本身；④把协商成功态做成模块内 bool 门，未协商直接走常规路径降级（<250B 常规通知）。参照 references/ble-wb55-gatt-hal.md §6。

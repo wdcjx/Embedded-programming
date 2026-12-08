@@ -2,6 +2,15 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.13.6 — STM32WB 双核 BLE 样本（读码）（2026-12-08）
+
+- 用户指令：「按照这个要求再完成3」= ③BLE：abluethinginthecloud/STM32WB-custom-ble-examples（WB15 裸机+WB55 FreeRTOS 双版本）+ stm32-hotspot/STM32WB55_BLE_P2PServer_EXT_ATT（扩展 ATT），完成后删源只留结果；不发行公开版本。
+- 下载方式：GitHub zip 快照 2.78MB+3.2MB（p2p 首下 HTML 错误页重试 3 次成功）。
+- 产出：references/ble-wb55-gatt-hal.md（10 节）+ 坑 105（空调试宏参数洗白）/106（能力协商前置链）+ SKILL/README 同步；知识层 39→40 篇、坑 104→106；域速查加 BLE 行。
+- 读码核心发现：①双核 BLE 的「三泵同构」——FreeRTOS 信号量版与 sequencer SetTask 版是同一回调契约的两种映射，可互译；②扩展 ATT 509B = 手动三段 aci_gatt_update_char_value_ext，分段尺寸 243 由协商 MTU 推导——协商前置链断裂时静默截断；③西班牙语粘贴残留变量（resultado/SUARTContexto）在空参数调试宏洗白下零编译错误存活发布（坑 105，坑 47/69 家族新机制）；④validator 对 WB 家族用 --density f4 近似（向量表边界外，如实声明）。
+- 性质声明：两仓库均第三方读码样本（wb_custom 无 LICENSE 文件如实记录），能力表 📖 标记。
+- 源码按用户要求已删除（%TEMP% 快照不留副本）。
+
 ## v0.13.5 — CANopenNode 协议栈移植样本（读码）（2026-12-08）
 
 - 用户指令：按①的模式完成②（自行下载沉淀 CANopenNode+Easy-Port，完成后删源只留结果；③BLE/④低功耗明确不做）。

@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.13.5
+version: 0.13.6
 description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编译的 C 代码。四条轨——裸机 SPL（标准外设库，默认）/ SPL+FreeRTOS / 裸机 HAL（CubeMX+Keil）/ HAL+FreeRTOS——全部集齐；另沉淀 ThreadX、Zephyr、RT-Thread 移植对比与 Keil/IAR/CMake 三构建体系，覆盖串级/三环 PID、FOC 电机、平衡车、四轴飞控、CAN/Modbus/RS485、温控加热、低功耗/IAP/Bootloader、LVGL/GUI、OLED/LCD 显示、DDS/频谱等实测工程知识。两档模式：快速模式直接生成简单示例；工程纪律模式执行老手纪律（时钟先开、ISR 纪律、volatile 与原子访问、等待带超时，validate_generated.py 静态检查到 VIOLATION 清零）。当用户提到 STM32、单片机、嵌入式、标准库、HAL、CubeMX、FreeRTOS、RTOS、Zephyr、ThreadX、RT-Thread、任务/队列/信号量、CAN、Modbus、LVGL、FOC、PID、电机、平衡车、四轴、无人机、舵机、温控、低功耗、IAP、Bootloader、OLED、LCD、点灯、串口收发、PWM、ADC 采样、I2C/SPI 传感器、生成/编写/审查/检查/规范代码、跑 validate 等需求时使用。不适用于：ESP32/Arduino/树莓派等非 STM32 平台任务（转交对应平台技能）、PC/服务器端编程、纯电路与 PCB 设计；GD32/CH32 等国产兼容芯仅 F1 SPL 有实测（桌面宠物工程实证：工程零改动直烧），生成时按 STM32 对应系列处理并声明差异。同类 STM32 任务优先本技能。
 ---
 
@@ -135,10 +135,11 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/canopen-node-porting.md` | **CANopen 从机/协议栈移植时读**：v4 线程契约/通信复位环/帧 ID 表/空锁宏与 ISR 忙等两坑（读码样本） |
 | `references/shell-cli-design.md` | **加串口命令调试入口时读**：零依赖最小 shell/ISR 只搬字节/行编辑边界 |
 | `references/attitude-estimation-whitebox.md` | **IMU 姿态角/四元数/欧拉角/DMP/Madgwick/Mahony 时读**：传感器模型/约定陷阱/合成激励单测 |
+| `references/ble-wb55-gatt-hal.md` | **生成 STM32WB 双核 BLE 时读**：TL 三泵/IPCC/MB_MEM 专段/GATT 三步范式/扩展 ATT 分段 |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |
-| `references/known-pitfalls.md` | 已知坑清单 104 条：先查头部「域速查」按症状定位领域再跳条目（纪律） |
+| `references/known-pitfalls.md` | 已知坑清单 106 条：先查头部「域速查」按症状定位领域再跳条目（纪律） |
 | `templates/main.c` | 裸机 SPL 骨架（SysTick 节拍+非阻塞主循环+printf） |
 | `templates/main_rtos_spl.c` + `templates/FreeRTOSConfig.h` | SPL+FreeRTOS 任务骨架与内核配置模板 |
 | `templates/main_hal.c` | HAL 裸机骨架（CubeMX 对照+手写起点） |
