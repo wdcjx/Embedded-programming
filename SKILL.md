@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.13.8
+version: 0.14.0
 description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编译的 C 代码。四条轨——裸机 SPL（标准外设库，默认）/ SPL+FreeRTOS / 裸机 HAL（CubeMX+Keil）/ HAL+FreeRTOS——全部集齐；另沉淀 ThreadX、Zephyr、RT-Thread 移植对比与 Keil/IAR/CMake 三构建体系，覆盖串级/三环 PID、FOC 电机、平衡车、四轴飞控、CAN/Modbus/RS485、温控加热、低功耗/IAP/Bootloader、LVGL/GUI、OLED/LCD 显示、DDS/频谱等实测工程知识。两档模式：快速模式直接生成简单示例；工程纪律模式执行老手纪律（时钟先开、ISR 纪律、volatile 与原子访问、等待带超时，validate_generated.py 静态检查到 VIOLATION 清零）。当用户提到 STM32、单片机、嵌入式、标准库、HAL、CubeMX、FreeRTOS、RTOS、Zephyr、ThreadX、RT-Thread、任务/队列/信号量、CAN、Modbus、LVGL、FOC、PID、电机、平衡车、四轴、无人机、舵机、温控、低功耗、STOP/休眠、IAP、Bootloader、OTA 升级、CANopen、CANopenNode、BLE、GATT、STM32WB 双核、LoRa、OLED、LCD、点灯、串口收发、PWM、ADC 采样、I2C/SPI 传感器、生成/编写/审查/检查/规范代码、跑 validate 等需求时使用。不适用于：ESP32/Arduino/树莓派等非 STM32 平台任务（转交对应平台技能）、PC/服务器端编程、纯电路与 PCB 设计；GD32/CH32 等国产兼容芯仅 F1 SPL 有实测（桌面宠物工程实证：工程零改动直烧），生成时按 STM32 对应系列处理并声明差异。同类 STM32 任务优先本技能。
 ---
 
