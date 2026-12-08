@@ -177,7 +177,7 @@ lp2（Arduino 声明）：代码是 Arduino 语义（`STM32L0.stop`/`delay`）�
 
 ## 10. validator 与生成检查单
 
-validator：lp1 五文件按 `--density md`（F1 向量近似）——event/example/msp PASS；main.c R3 五条（serialBuffer/totalTimerMs 等非 volatile，**真实**，见 §9-1）；it.c R1 全部为 L0 向量域外误报（EXTI0_1/EXTI2_3/EXTI4_15 分组与 I2C1/LPTIM1 是 L0 真向量，F1 表叫 EXTI15_10 等）——**L0 密度表未建**，单样本不扩表，如实声明边界。
+validator：lp1 五文件重跑 `--density l0`（v0.13.8 起 L0 密度表已建：EXTI 分组向量/I2C 单向量/LPTIM1/TIM21/TIM22/DMA 分组名等 L0 全系并集）——event/example/msp PASS；main.c R3 五条（serialBuffer/totalTimerMs 等非 volatile，**真实**，见 §9-1）；it.c 上一版在 --density md 下的 R1 误报（EXTI0_1/EXTI2_3/EXTI4_15 分组与 I2C1/LPTIM1 被 F1 表判未知向量）全部消除，回归样本 tests/l0_it_sample.c 钉入 CI 基线（l0 密度 PASS 0V0W；同一文件在 md 密度 FAIL 6V=反用例）。
 
 **生成检查单（低功耗代码交付前）**：
 1. 睡前序列 §4 七步齐：DeInit→唤醒时钟预声明（L0/L4 系）→电源模式→EventOnPend→DisableSleepOnExit→SLEEPDEEP→WFI。

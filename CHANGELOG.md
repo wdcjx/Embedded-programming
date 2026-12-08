@@ -1,5 +1,12 @@
 # CHANGELOG — embed 技能
 
+## v0.13.8（2026-12-08）
+
+- validator 新增 `--density l0`（STM32L011~L083 全系向量并集）：EXTI 分组向量（EXTI0_1/EXTI2_3/EXTI4_15）、I2C 无 EV/ER 拆分、LPTIM1、TIM2/TIM6_DAC/TIM21/TIM22（L0 无 TIM1/3/4）、DMA 分组命名、LPUART1/USART4_5/AES/RNG/LCD/TSC/CRS 系兼容名。v0.13.7 记录的 it.c R1 误报全部消除；low-power-stop-l0-hal.md validator 边界段改写为已支持。
+- tests/l0_it_sample.c 钉入 CI 七样本基线（密度成为第 5 列可选参数）：l0 密度 PASS 0V0W，同一文件 md 密度 FAIL 6V 作反用例。
+- 规则级单测 R1-L0 用例（L0 密度下非 L0 向量必须仍报 R1，防扩表导致 R1 静默放行）；CASES 支持四元组（真实规则 ID 与用例键分离）；用例计数动态化 15→16。
+- SKILL.md 能力边界补 L0 密度用法与命令行示例；README 低功耗/跨家族行同步；CI 16 项 PASS。
+
 ## v0.13.7（2026-12-08）
 
 - 新建 references/low-power-stop-l0-hal.md（读码样本，非上板）：L0 低功耗 STOP 电池节点范式——两工程对照（blues/note-stm32l0 L053 HAL 事件驱动全链 + wklenk/grasshopper L082 LoRaWAN 电池节点）、L0 模式选型四档表、eventWait 事件位图框架（ISR 只置位，31+1 事件）、STOP 进出七步序列（含 L0 唤醒时钟预声明）、LPTIM 双时钟账本（TimeOut 模式 2s+LSI 源，「唤醒越少越省电」哲学）、外设睡前 DeInit 醒后按需重建+幂等守卫+NoteResetRequired 库层联动、负载电源门控三招（buck EN 开关+LED 割线+STOP 30min）、µA 测量四法（万用表负担电压陷阱/PPK2/0.1Ω+示波器/分段拔插）+调试器三律（拔线测/LED 看睡/M0 编译期宏）、bug 清单、validator 边界与生成检查单 7 条。

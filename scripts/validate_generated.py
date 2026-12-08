@@ -104,6 +104,26 @@ F4_VECTORS = CORE_HANDLERS | {
     "FPU_IRQHandler", "SPI4_IRQHandler", "SPI5_IRQHandler", "SAI1_IRQHandler",
 }
 
+# L0 家族（L011~L083，Cortex-M0+，RM0377 + startup_stm32l0xx.s 全系并集）：
+# M0+ 向量表短且按子家族裁剪；EXTI 为分组向量、I2C 无 EV/ER 拆分、TIM 无 1/3/4
+# （L0 只有 TIM2/TIM6_DAC/TIM21/TIM22/LPTIM1）、RCC 与 CRS 共向量名混用。
+L0_VECTORS = CORE_HANDLERS | {
+    "WWDG_IRQHandler", "PVD_IRQHandler", "RTC_IRQHandler", "FLASH_IRQHandler",
+    "RCC_IRQHandler", "RCC_CRS_IRQHandler", "CRS_IRQHandler",
+    "EXTI0_1_IRQHandler", "EXTI2_3_IRQHandler", "EXTI4_15_IRQHandler",
+    "TSC_IRQHandler", "LCD_IRQHandler",
+    "DMA1_Channel1_IRQHandler", "DMA1_Channel2_3_IRQHandler",
+    "DMA1_Channel4_5_6_7_IRQHandler", "ADC_COMP_IRQHandler",
+    "LPTIM1_IRQHandler", "TIM2_IRQHandler", "TIM6_DAC_IRQHandler",
+    "TIM21_IRQHandler", "TIM22_IRQHandler",
+    "I2C1_IRQHandler", "I2C2_IRQHandler", "I2C3_IRQHandler",
+    "SPI1_IRQHandler", "SPI2_IRQHandler",
+    "USART1_IRQHandler", "USART2_IRQHandler", "USART4_5_IRQHandler",
+    "LPUART1_IRQHandler", "LPUART1_AUX_IRQHandler",
+    "USB_IRQHandler", "USB_FS_IRQHandler",
+    "AES_IRQHandler", "RNG_IRQHandler",
+}
+
 FUNC_RE = re.compile(
     r"(?m)^(?:static\s+)?[A-Za-z_]\w*[\s\*]+(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}]*)\)\s*\{"
 )
@@ -226,7 +246,7 @@ def is_isr(name, params=""):
         # 含 IRQ 但不带 _IRQHandler 后缀：仅当它是某已知向量的真前缀（截断/拼写缺尾巴，
         # 如 WWDG_IRQHandle、TIM1_UP_IRQHandle）才视为疑似拼错的向量名；
         # 其余（如读 IRQ 引脚的普通函数 NRF24L01_R_IRQ）不是中断处理函数。
-        all_vec = MD_VECTORS | HD_XL_EXTRA | F4_VECTORS
+        all_vec = MD_VECTORS | HD_XL_EXTRA | F4_VECTORS | L0_VECTORS
         return any(v.startswith(name) and v != name for v in all_vec)
     return name.endswith("Handler") and params.strip() in ("", "void")
 
@@ -577,7 +597,7 @@ def main(argv=None):
     ap.add_argument("--dir", help="递归检查该目录下所有 .c 文件")
     ap.add_argument("--format", choices=["text", "json"], default="text",
                     help="text=人读（默认）；json=机器读（带 validator 版本与规则 ID）")
-    ap.add_argument("--density", choices=["md", "hd", "xl", "f4"], default="md",
+    ap.add_argument("--density", choices=["md", "hd", "xl", "f4", "l0"], default="md",
                     help="向量表域：F103 密度 md/hd/xl，或 F4 家族 f4（TIM1_UP_TIM10/DMA Stream 等命名），默认 md（C8T6 等）")
     args = ap.parse_args(argv)
 
@@ -592,6 +612,8 @@ def main(argv=None):
         vectors |= HD_XL_EXTRA
     elif args.density == "f4":
         vectors = set(F4_VECTORS)
+    elif args.density == "l0":
+        vectors = set(L0_VECTORS)
 
     findings = []  # (file, line, level, msg)
     irq_owner = {}

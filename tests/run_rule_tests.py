@@ -34,6 +34,8 @@ CASES = {
     "R11": (["r11_bad.c"], [], "WARN"),
     "R12": (["r12_bad.c"], [], "VIOL"),
     "R13": (["r13_bad.c"], ["--density", "md"], "VIOL"),
+    # 值为 4 元组时第 1 位是真实规则 ID（键仅做用例标识，允许同规则多密度用例）
+    "R1-L0": ("R1", ["r1_l0_bad.c"], ["--density", "l0"], "VIOL"),
     "R14": (["r14_a.c", "r14_b.c"], [], "VIOL"),
     "R15": (["r15_a.c", "r15_b.c"], [], "VIOL"),
 }
@@ -70,13 +72,17 @@ def run_case(rule_id, files, extra_args, expect_level):
 
 def main():
     failures = []
-    for rule_id in sorted(CASES):
-        files, extra, expect_level = CASES[rule_id]
+    for case_key in sorted(CASES):
+        entry = CASES[case_key]
+        if len(entry) == 4:
+            rule_id, files, extra, expect_level = entry
+        else:
+            rule_id, (files, extra, expect_level) = case_key, entry
         ok, detail = run_case(rule_id, files, extra, expect_level)
         mark = "PASS" if ok else "FAIL"
-        print(f"[{mark}] 规则 {rule_id}: {detail}")
+        print(f"[{mark}] 规则 {case_key} -> {rule_id}: {detail}")
         if not ok:
-            failures.append(rule_id)
+            failures.append(case_key)
     print(f"\n规则级单测: {len(CASES) - len(failures)}/{len(CASES)} 通过")
     return 1 if failures else 0
 

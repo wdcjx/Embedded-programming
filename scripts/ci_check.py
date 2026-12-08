@@ -6,7 +6,7 @@
 CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
 
 检查项：
-  1. validator 六样本基线（三 bad_sample 必须 FAIL 且违规/警告数精确匹配，
+  1. validator 七样本基线（含 L0 密度样本）（三 bad_sample 必须 FAIL 且违规/警告数精确匹配，
      三 templates 必须 PASS 且违规=0）——防规则漂移（误报/漏报都会被抓住）
   2. references/ 目录与 SKILL.md 资源表双向一致（表里有的文件必须存在；
      目录里的文档必须都在表中）
@@ -26,7 +26,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(ROOT, 'scripts', 'validate_generated.py')
 
-# (相对路径, 预期判定, 预期 VIOLATION, 预期 WARNING)
+# (相对路径, 预期判定, 预期 VIOLATION, 预期 WARNING[, density])
 BASELINE = [
     ('tests/bad_sample.c',       'FAIL', 10, 1),
     ('tests/bad_sample_rtos.c',  'FAIL', 4, 1),
@@ -34,6 +34,7 @@ BASELINE = [
     ('templates/main.c',         'PASS', 0, 1),
     ('templates/main_rtos_spl.c','PASS', 0, 1),
     ('templates/main_hal.c',     'PASS', 0, 0),
+    ('tests/l0_it_sample.c',     'PASS', 0, 0, 'l0'),
 ]
 
 failures = []
@@ -46,12 +47,17 @@ def check(name, ok, detail=''):
 
 
 # ---------- 1. validator 基线 ----------
-for rel, verdict, exp_v, exp_w in BASELINE:
+for row in BASELINE:
+    rel, verdict, exp_v, exp_w = row[:4]
+    density = row[4] if len(row) > 4 else 'md'
     path = os.path.join(ROOT, rel)
     if not os.path.isfile(path):
         check(f"validator: {rel} 存在", False, '文件缺失')
         continue
-    r = subprocess.run([sys.executable, VAL, path],
+    cmd = [sys.executable, VAL, path]
+    if density != 'md':
+        cmd += ['--density', density]
+    r = subprocess.run(cmd,
                        capture_output=True, text=True,
                        encoding='utf-8', errors='replace')
     m = re.search(r'违规\(VIOLATION\):\s*(\d+)\s+警告\(WARNING\):\s*(\d+)', r.stdout)
@@ -60,7 +66,7 @@ for rel, verdict, exp_v, exp_w in BASELINE:
     got_v = int(m.group(1)) if m else -1
     got_w = int(m.group(2)) if m else -1
     ok = (got_verdict == verdict and got_v == exp_v and got_w == exp_w)
-    check(f"validator: {rel} -> {verdict} V={exp_v} W={exp_w}",
+    check(f"validator: {rel} -> {verdict} V={exp_v} W={exp_w} density={density}",
           ok, f"实际 {got_verdict} V={got_v} W={got_w}" if not ok else '')
 
 # ---------- 2. references <-> SKILL.md 资源表 ----------
@@ -142,7 +148,7 @@ for rel, verdict, exp_v, exp_w, keyword in AGG_BASELINE:
     check(f"validator 聚合: {rel} -> {verdict} V={exp_v} W={exp_w} 含「{keyword}」",
           ok, f"实际 {got_verdict} V={got_v} W={got_w}" if not ok else '')
 
-# ---- 规则级单测：15 条规则每条必须触发自己的 ID ----
+# ---- 规则级单测：每条用例必须触发自己的规则 ID（含多密度用例）----
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run_rule_tests.py')],
                    capture_output=True, text=True,
                    encoding='utf-8', errors='replace')
@@ -151,7 +157,10 @@ detail = ''
 if r.returncode != 0:
     lines = [ln for ln in (r.stdout + r.stderr).splitlines() if 'FAIL' in ln]
     detail = lines[-1] if lines else (r.stderr.strip() or '见输出')
-check(f"规则级单测: run_rule_tests 15 条 ({n_pass}/15)", r.returncode == 0, detail)
+m_total = re.search(r'规则级单测: (\d+)/(\d+) 通过', r.stdout)
+total = int(m_total.group(2)) if m_total else 0
+check(f"规则级单测: run_rule_tests {total} 条 ({n_pass}/{total})",
+      r.returncode == 0 and n_pass == total, detail)
 
 print()
 if failures:

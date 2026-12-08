@@ -2,6 +2,15 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.13.8（2026-12-08）
+
+- **validator L0 密度表**（低功耗轨闭环）：新增 `L0_VECTORS`（L011~L083 全系并集——EXTI 分组向量、I2C 单向量、LPTIM1、TIM2/TIM6_DAC/TIM21/TIM22、DMA 分组命名、LPUART1/AES/RNG/LCD/TSC/CRS 兼容名）+ `--density l0` 分派 + 截断检测并集。
+- v0.13.7 的遗留边界消除：当时 it.c 的 R1 误报（L0 真向量被判未知）全部转正；low-power-stop-l0-hal.md 边界段改写。
+- 新增回归样本 tests/l0_it_sample.c（8 个 L0 真向量处理函数）：--density l0 PASS 0V0W、md 下 FAIL 6V=反用例；钉入 ci_check 七样本基线（BASELINE 支持第 5 列密度参数）。
+- 规则级单测新增 R1-L0 用例（TIM3_IRQHandler 在 l0 密度必须报 R1——防 L0 表建大把 R1 搞静默失效）；CASES 支持 4 元组真实规则 ID；用例计数改动态（15→16）。
+- SKILL.md：能力边界行加 L0 密度用法+validator 命令行示例同步；README 能力表低功耗行+跨家族行补 `--density l0`。
+- CI 16 项全 PASS。不发版。
+
 ## v0.13.7（2026-12-08）
 
 - **④低功耗 µA 样本**（原缺口清单最后一项）：blues/note-stm32l0（L053 HAL 事件驱动 STOP 全链）+ wklenk/grasshopper（L082 LoRaWAN 电池节点，板级 2.1µA STOP 作者声称值）双工程读码。
