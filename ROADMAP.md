@@ -2,6 +2,15 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.13.7（2026-12-08）
+
+- **④低功耗 µA 样本**（原缺口清单最后一项）：blues/note-stm32l0（L053 HAL 事件驱动 STOP 全链）+ wklenk/grasshopper（L082 LoRaWAN 电池节点，板级 2.1µA STOP 作者声称值）双工程读码。
+- 新建 references/low-power-stop-l0-hal.md（10 节：两工程总览/L0 模式选型四档/eventWait 事件位图框架/STOP 进出七步序列+唤醒时钟预声明家族分裂/LPTIM 双时钟账本/外设睡前 DeInit 醒后按需重建+幂等守卫/负载电源门控三招/µA 测量四法+调试器三律/bug 清单/validator 边界+生成检查单 7 条）。
+- 坑 107（STOP 唤醒时钟恢复按家族分裂：L0/L4 有 SetClkAfterWakeFromStop 预声明位零成本续跑，F1/F4 醒来必落 HSI 要整个重跑 SystemClock_Config——坑 65 的家族对照答案）/108（睡眠态超时账本挂 SysTick=账本冻结：STOP 中 SysTick 停，双时钟正解=LPTIM LSI/LSE 源粗粒度累计）/109（调试器连着测 STOP：永不入睡+电流读数全废；M0 无 DHCSR 只能编译期宏+LED 指示法）。
+- 域速查表新增「低功耗/STOP/测量」行（64/65/107/108/109）。
+- validator：五文件 --density md——event/example/msp PASS；main.c R3 五条真实（serialBuffer/totalTimerMs 非 volatile）；it.c R1=L0 向量域外误报（EXTI 分组/I2C1/LPTIM1 是 L0 真向量），L0 密度表未建如实声明边界。
+- 技能库 41 篇 references/109 坑。不发版。
+
 ## v0.13.6 — STM32WB 双核 BLE 样本（读码）（2026-12-08）
 
 - 用户指令：「按照这个要求再完成3」= ③BLE：abluethinginthecloud/STM32WB-custom-ble-examples（WB15 裸机+WB55 FreeRTOS 双版本）+ stm32-hotspot/STM32WB55_BLE_P2PServer_EXT_ATT（扩展 ATT），完成后删源只留结果；不发行公开版本。

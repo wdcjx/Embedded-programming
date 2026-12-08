@@ -1,5 +1,13 @@
 # CHANGELOG — embed 技能
 
+## v0.13.7（2026-12-08）
+
+- 新建 references/low-power-stop-l0-hal.md（读码样本，非上板）：L0 低功耗 STOP 电池节点范式——两工程对照（blues/note-stm32l0 L053 HAL 事件驱动全链 + wklenk/grasshopper L082 LoRaWAN 电池节点）、L0 模式选型四档表、eventWait 事件位图框架（ISR 只置位，31+1 事件）、STOP 进出七步序列（含 L0 唤醒时钟预声明）、LPTIM 双时钟账本（TimeOut 模式 2s+LSI 源，「唤醒越少越省电」哲学）、外设睡前 DeInit 醒后按需重建+幂等守卫+NoteResetRequired 库层联动、负载电源门控三招（buck EN 开关+LED 割线+STOP 30min）、µA 测量四法（万用表负担电压陷阱/PPK2/0.1Ω+示波器/分段拔插）+调试器三律（拔线测/LED 看睡/M0 编译期宏）、bug 清单、validator 边界与生成检查单 7 条。
+- 坑 107 入库：STOP 唤醒时钟恢复按家族分裂（L0/L4/L5/G0/WB 有预声明位零成本续跑；F1/F4 醒来必落 HSI 整跑 SystemClock_Config——跨家族睡眠代码不可照抄醒后段）。
+- 坑 108 入库：睡眠态超时账本挂 SysTick=账本冻结（STOP 中 SysTick 停；双时钟正解=睡眠账本 LPTIM 独立累计，粒度=节拍周期+LSI 漂移要声明）。
+- 坑 109 入库：调试器连着测 STOP 永不入睡+读数全废（M0 无 DHCSR 只能编译期宏；LED 指示法；交付附 DEBUG 开关+两种构建电流差异说明）。
+- 域速查表新增低功耗/STOP/测量行；SKILL.md 资源表新增 low-power-stop-l0-hal 行（坑 106→109，version 0.13.7）；README 能力表新增「低功耗 STOP 电池节点（L0）」行+坑/文档计数同步（40→41 篇）+文件树加行；validator 五文件记录（main.c R3 五条真实；it.c R1 为 L0 向量域外误报，L0 密度表未建如实声明）。
+
 ## v0.13.6（2026-12-08）
 
 - 新建 references/ble-wb55-gatt-hal.md（读码样本，非上板）：STM32WB 双核 BLE 全栈拆解（abluethingincloud 双版本工程 + stm32-hotspot 扩展 ATT 样例）——双核模型（M4 应用+M0+ 无线核/IPCC/MB_MEM 专段/TL 三缓冲池）、SHCI 启动序列（OPTVERR 清除→Reset IPCC→C2 Ready→Config→BLE Init）、三事件泵（FreeRTOS 信号量 vs sequencer SetTask 同构映射表）、GATT 自定义服务三步范式（SVCCTL 注册→add_service max_attr_record→add_char 属性/权限配对）、UUID 128 倒序、广播管理（快慢两档+60s 降档+断连重启+manuf_data）、BD 地址三级回退（UDN/OTP/静态）、扩展 ATT 509B 三段拼+MTU 协商前置、WB15 HSE 直跑无 PLL vs WB55 100MHz、bug 清单 8 条、生成检查单 10 条。
