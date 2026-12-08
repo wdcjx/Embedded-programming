@@ -299,7 +299,7 @@ complete, discipline-checked firmware on its own.
 
 Discipline does not rely on the model behaving well — it is enforced by
 three layers: **① structure** (SKILL.md workflow/hard constraints/checklist
-loaded every session), **② knowledge** (37 on-demand reference docs routed
+loaded every session), **② knowledge** (41 on-demand reference docs routed
 by domain), **③ objective** (the validator script — VIOLATION must reach
 zero before delivery; for multi-file projects it also aggregates the
 machine-readable `EMBED MANIFEST` block in each delivered file to catch
@@ -309,7 +309,7 @@ cross-file pin conflicts and duplicate interrupt vectors).
   (clock-enable order, volatile/ISR discipline, blocking-in-ISR,
   busy-wait timeouts, NVIC grouping, vector names, HAL callbacks,
   RTOS API misuse). Code ships only when **VIOLATION count is zero**
-- `references/known-pitfalls.md` — **104 field-tested pitfalls**, each
+- `references/known-pitfalls.md` — **109 field-tested pitfalls**, each
   with symptom / root cause / fix, harvested from 20+ real open-source
   and user projects (quadcopter, balance car, FOC motor, smartwatch,
   bus analyzer, heater controller, industrial Modbus/CAN nodes…)

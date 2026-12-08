@@ -15,6 +15,8 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   5. README.md 文件树覆盖 references/ 全部文档（防新增文档忘加文件树行）
   6. validator EMBED MANIFEST 聚合基线（--dir 两样本目录：冲突组必须 FAIL 且
      报引脚冲突；干净组必须 PASS——防聚合规则漂移）
+  7. CONTRIBUTING.md 坑计数若硬编码必须 == 实际（历史两次漂移 48->73->109）
+  8. 坑域速查表零孤儿：每个坑号至少挂在一个域行上（症状定位不漏坑）
 """
 import os
 import re
@@ -89,6 +91,24 @@ declared |= set(int(n) for n in re.findall(r'（(\d+)\s*条实测坑）', readme
 check(f'README 坑计数声明 == 实际 {len(nums)} 条',
       declared == {len(nums)},
       f'声明值 {sorted(declared)} != 实际 {len(nums)}' if declared != {len(nums)} else '')
+
+# ---------- 7. CONTRIBUTING 坑计数（防漂移） ----------
+contrib_path = os.path.join(ROOT, 'CONTRIBUTING.md')
+if os.path.exists(contrib_path):
+    contrib = open(contrib_path, encoding='utf-8').read()
+    m = re.search(r'(\d+)\s*条实测坑', contrib)
+    check('CONTRIBUTING 坑计数（无硬编码或与实际一致）',
+          (not m) or int(m.group(1)) == len(nums),
+          f'声明 {m.group(1)} != 实际 {len(nums)}' if m and int(m.group(1)) != len(nums) else '')
+
+# ---------- 8. 坑域速查表零孤儿 ----------
+dom = set()
+for line in kp.splitlines():
+    if line.startswith('|') and re.match(r'^\| [^|]+ \| [\d, ]+ \|', line):
+        dom |= set(int(x) for x in re.findall(r'\d+', line.split('|')[2]))
+orphans = sorted(set(nums) - dom)
+check(f'坑域速查表覆盖全部 {len(nums)} 条（零孤儿）', not orphans,
+      f'孤儿坑（未挂任何域行）: {orphans}' if orphans else '')
 
 # ---------- 5. README 文件树覆盖 references 全部文档 ----------
 readme_md_names = set(re.findall(r'([a-z0-9][a-z0-9-]*\.md)', readme))
