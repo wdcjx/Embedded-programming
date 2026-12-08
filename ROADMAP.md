@@ -2,6 +2,14 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.13.5 — CANopenNode 协议栈移植样本（读码）（2026-12-08）
+
+- 用户指令：按①的模式完成②（自行下载沉淀 CANopenNode+Easy-Port，完成后删源只留结果；③BLE/④低功耗明确不做）。
+- 下载方式：CANopenNode 上游 zip 350KB 一次成功；Easy-Port 19MB+ 整包超时，改 GitHub API 树+raw 单抓 ST 相关 11 文件（网络换法记录）。
+- 产出：references/canopen-node-porting.md（10 节）+ 坑 103/104 + SKILL/README/CHANGELOG 同步；知识层 38→39 篇、坑 102→104。
+- 读码核心发现：真实「能跑」的移植与官方契约的五点偏差（ISR 内跑 SDO 状态机/空锁宏/ISR 链 TX 忙等/空复位钩子/错误计数桩值）——教学样本的最大价值恰在「演示级 vs 生产级」的差距本身。
+- 源码按用户要求已删除（%TEMP% 快照不留副本）。
+
 ## v0.13.4 — OTA 安全差分启动（设计参考）（2026-12-08）
 
 - 用户指令：自行下载 github.com/VitorBoss/stm32-secure-patching-bootloader 沉淀，完成后删源码只留结果（①OTA 差分+签名，②CANopen/③BLE/④低功耗资料清单明确不做）。

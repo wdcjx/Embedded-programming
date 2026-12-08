@@ -1,5 +1,12 @@
 # CHANGELOG — embed 技能
 
+## v0.13.5（2026-12-08）
+
+- 新建 references/canopen-node-porting.md（读码样本，非上板）：CANopenNode v4 + Easy-Port（NUCLEO-F303RE 样例）协议栈移植全链路拆解——双仓库三层目录契约（stack 永不改/driver 跟项目/hardware 跟硬件）、v4 三层线程契约（RX 预处理→RT 线程→普通线程+CO_FLAG）、通信复位环（CO_RESET_COMM≠重启）、STM32F303 落地（三函数接入/HAL 挂点/500kbps 位时序）、与官方契约的偏差表、CANopen 帧 ID 最小常识表（NMT/心跳/EMCY/PDO/SDO+状态机，手写帧级从机用）、bug 清单 8 条、生成检查单 7 条（手写帧级 vs 移植整栈选型）。
+- 坑 103 入库：协议栈移植的空锁宏当装饰（CO_LOCK_* 空展开=待填契约，三上下文无互斥，高流量偶发错乱；规矩=接入前 grep 锁面逐个确认实现+验收压流量注错）。
+- 坑 104 入库：ISR 调用链上的发送忙等（SDO 回包→优先级 0 ISR 里 while 等 TX 完成；bus-off+AutoRetransmission=DISABLE=整机死锁；规矩=发送异步化+回调链调用图禁忙等+bus-off 恢复序列）。
+- SKILL.md 资源表新增 canopen-node-porting 行（坑 102→104，version 0.13.5）；README 能力表新增「CANopen 从机与协议栈移植」行（📖 读码样本标记）+坑/文档计数同步（38→39 篇）+文件树加行；validator 对移植层四文件跑 --density md（3 PASS 0V0W+1 PASS 0V2W 跨平台 ifdef 误报，如实记录）。
+
 ## v0.13.4（2026-12-08）
 
 - 新建 references/ota-secure-patch-boot.md（设计参考，非上板）：stm32-secure-patching-bootloader v1.3.0 全链路拆解——双 slot/SRAM 保留区布局、链接器符号派生（坑 64 根治范例）、.sfb/.sfbp 字节级格式（ECDSA P-256 签头+AES-CBC+IV 进签名头）、SE_PATCH_* 流式 IAP 状态机、密钥转 ARM opcode 存储、postbuild 流水线（git 自动版本/PatchRef 差分链管理）、生成检查单 8 条。

@@ -100,13 +100,14 @@
 | **调试终端与交互** | `templates/shell.c/h` 最小串口命令终端（~420 行零依赖：ISR 只搬字节→环形缓冲→主循环行编辑→原地分词→命令表，无 malloc/无递归/无 RTOS 依赖）+ `shell-cli-design.md` 选型与边界（含与 LetterShell 的分界线）：主机单测 29 断言、arm-gcc 零警告、裸机/FreeRTOS/USB CDC 三种集成 | ✅ 单测+真编双绿（对照坑 100） |
 | **姿态解算（IMU）** | `templates/attitude_mahony.c/h` 六轴 Mahony 白盒滤波（~170 行零依赖：传感器模型→PI 修正→四元数积分，模长门限+在线零偏估计）+ `attitude-estimation-whitebox.md`（传感器模型/约定陷阱/yaw 可观性/合成激励方法论）：19 断言理论值精确命中 | ✅ 单测+真编双绿（对照坑 101：DMP 黑盒与输出错位家族） |
 | **OTA 安全差分升级** | stm32-secure-patching-bootloader 设计拆解（**设计参考，非上板**）：双 slot 布局与链接器符号派生（坑 64 根治范例）、.sfb/.sfbp 字节级镜像格式（ECDSA P-256 签头+AES-CBC 密文体+IV 进签名头）、流式 IAP 状态机（SE_PATCH_Init/Data/Poll）、差分包 from 版本+SHA256 双匹配、密钥转 ARM opcode 存储（静态扫描找不到密钥数组）、postbuild 流水线与 git 自动版本、IV 每镜像唯一纪律（坑 102） | 📖 第三方设计参考（v0.13.4） |
+| **CANopen 从机与协议栈移植** | CANopenNode v4 + Easy-Port F303RET6 样本拆解（**读码样本，非上板**）：v4 三层线程契约（RX 预处理/RT 线程/普通线程）、通信复位环（CO_RESET_COMM≠重启）、CO_new→CANinit→CANopenInit→InitPDO 顺序、CANopen 帧 ID 最小常识表（NMT/心跳/EMCY/PDO/SDO/NMT 状态机）、真实移植的四洞（空锁宏三上下文无互斥=坑 103、ISR 链 TX 忙等 bus-off 死锁=坑 104、空复位钩子静默丢命令、错误计数桩值）、「手写帧级 vs 移植整栈」选型检查单 | 📖 第三方读码样本（v0.13.5） |
 | **多协议总线工具** | 多协议总线分析仪（F407VET6 HAL+LVGL 实测上板，**首个 CMake/CLion+arm-none-eabi-gcc 样本**）：9 端口（3 UART 含 RS485/2 CAN/2 SPI/2 I2C）监视+网桥+信号源探针三形态、HAL 弱回调=ISR 的 update 标志消费数据流、双时基（SysTick=HAL+TIM=lv_tick）、自研 APP 框架+椭圆轨道 PD 缓动菜单、CMake 工程四件事（.ld/GLOB_RECURSE/objcopy/OpenOCD）、FPU 编译选项必查 | ✅ Linno 总线分析仪实测（v0.10.0） |
 | **USB 设备与桌面外设** | USB 三类共存首见（CDC 虚拟串口/MSC 双 LUN U 盘/CUSTOM HID 多媒体键，F103RCTx HD 档实测）：CDC 环形缓冲红线（坑 96）、W25Q64 读改写磁盘层+FatFS 双卷、LetterShell 移植三件套、WS2812 三版对比 |
 | **门禁与人体测温** | 智能防疫门禁（F103C6Tx，**技能库最小目标芯片 32K Flash/10K RAM**）：MLX90614 非接触红外测温 SMBus 软件驱动（协议帧/PEC CRC-8 0x107/temp=raw×0.02−273.15/PWM→SMBus 切换/睡眠退出）、门禁判定链三分支（无效驻留/正常放行/异常人工解除）、舵机 CCR=angle/9+5、ST7735 QDtech 显示层、.ioc 与代码引脚漂移实例（busy PB2↔PB1）、PEC 前缀填错=校验恒失败仍返回数据、淘宝驱动 SPL→HAL 移植三查 | ✅ 门禁工程实测（v0.10.1） |
 | **工业通信与计量** | FreeModbus RTU 从机移植（BARE 四 port 文件职责/三件套契约/寄存器数组界面/RS485 方向钩子警示）、CAN 收发（位时序公式 baud=PCLK/(PSC×(1+BS1+BS2))/F1 收脚上拉输入与 USB 共用向量/过滤器组态/邮箱收发）、HLW8110 智能配电单元架构（Modbus 参数 EEPROM 化+IAP 从机 VTOR+四串口分工）、WS2812B PWM+DMA 双缓冲乒乓模板（99 行全量）、RC522 RFID 流程与 osDelay 宏适配、开源仓库不完整性检查（arm32_open 26 子工程横评） | ✅ 文件级（v0.10.3，Modbus+CAN 首见） |
 | **达妙电机与伺服执行器** | 推板机器人控制固件（F407ZET6 SPL+FreeRTOS，**首个 validator 零违规工程**）：达妙 DM 电机 MIT 协议全解（8B 位域帧 p16/v12/Kp12/Kd12/t12+float↔uint 线性映射+使能 0xFC/失能 0xFD/设零 0xFE+反馈状态码）、使能重试（上电 1~2s 启动窗口帧全丢）、多圈累计位置（±P_MAX 回绕补偿）、ID 扫描双模式（CAN ACK≠认帧）、PI 力矩前馈实测数据、CAN 诊断十连命令（CANERR/LOOPTEST 内部回环/CANSCOPE DWT 示波器/STB 五态扫描——"每条命令只切一刀"方法论）、NART 邮箱锁死与 CAN_Prescaler 语义两颗实战金坑、ESP-NOW 无线串口桥、CH9121 网口模块 TCP 流切包+单读者设计、OpenOCD 命令行烧录（Keil 5.20 驱动认不出新 DAPLink 的解法+ASCII 路径规矩） | ✅ 推板机器人实测（v0.10.7，达妙/ESP-NOW/网口模块/OpenOCD 首见） |
 | **电池管理系统（BMS）** | PackLink-BMS（F103C8T6+BQ76940 9 串，HAL+FreeRTOS，**首个 BMS/AFE 样本+首个带单元测试工程**）：BQ769x0 驱动全解（9S 逻辑→VC 通道索引表/GAIN+OFFSET 每次采样重读抗漂移/OV-UV trip 逆换算/SYS_STAT 映射/均衡寄存器 idx÷5 选位/wake 时序）、依赖注入三通道（运行时 bind/ops 虚表/__weak 存储钩子→业务零 HAL 依赖）、软件保护回差策略+手动 MOS 与保护优先级（开 MOS 必清锁存）、SOC 双路径（OCV 七点重锚+安时积分）、通信三协议共享命令处理器（RS485 ASCII/50B 工具帧/CAN 0x01~07+0x101 ACK）、BQRAW 诊断事务=volatile 标志+跳拍软互斥、36 用例 fail-fast 手写 runner+fake 后端注入、裸机/RTOS 双模式同一套业务 | ✅ BMS 工程实测（v0.10.8，BQ769x0/单元测试首见） |
-| **工程纪律与静态检查** | `validate_generated.py` v1.1.0（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 102 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识 | ✅ 四道 CI 防线：13 项静态回归 + arm-gcc 真实编译模板 |
+| **工程纪律与静态检查** | `validate_generated.py` v1.1.0（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 104 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识 | ✅ 四道 CI 防线：13 项静态回归 + arm-gcc 真实编译模板 |
 
 ## 纪律是怎么保证的：三层防线
 
@@ -115,7 +116,7 @@
 | 层 | 机制 | 管什么 | 强度 |
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行 | 硬性，不依赖模型状态 |
-| ② 知识层 | 38 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、102 条实测坑的反面模式 | 生成对应领域代码时命中 |
+| ② 知识层 | 39 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、104 条实测坑的反面模式 | 生成对应领域代码时命中 |
 | ③ 客观层 | validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（13 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
@@ -168,7 +169,7 @@
 ## 反馈与社区
 
 - 问题/建议：[Issues](https://github.com/wdcjx/Embedded-programming/issues)——提问前先搜
-  [references/known-pitfalls.md](references/known-pitfalls.md)（102 条实测坑）与
+  [references/known-pitfalls.md](references/known-pitfalls.md)（104 条实测坑）与
   [references/symptom-quickref.md](references/symptom-quickref.md)（症状反查表）；
 - 经验交流/求助：[Discussions](https://github.com/wdcjx/Embedded-programming/discussions)；
 - 想沉淀自己的实测工程或增强 validator：规矩见 [CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -228,6 +229,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── shell-cli-design.md            # 最小 Shell 设计：分层并发/行编辑边界/与 LetterShell 分界线
   ├── attitude-estimation-whitebox.md # 姿态白盒：传感器模型/Mahony 滤波/yaw 可观性/合成激励单测
   ├── ota-secure-patch-boot.md       # OTA 安全差分启动：双 slot/.sfb 格式/ECDSA+AES/密钥转 opcode（设计参考）
+  ├── canopen-node-porting.md         # CANopen 协议栈移植：v4 线程契约/帧 ID 表/移植四洞（读码样本）
   ├── spl-peripheral-checklist.md   # 外设初始化顺序清单（纪律）
   ├── isr-and-concurrency-rules.md  # ISR/并发/volatile/临界区规则（纪律）
   └── known-pitfalls.md             # 已知坑清单（纪律）
@@ -303,7 +305,7 @@ cross-file pin conflicts and duplicate interrupt vectors).
   (clock-enable order, volatile/ISR discipline, blocking-in-ISR,
   busy-wait timeouts, NVIC grouping, vector names, HAL callbacks,
   RTOS API misuse). Code ships only when **VIOLATION count is zero**
-- `references/known-pitfalls.md` — **102 field-tested pitfalls**, each
+- `references/known-pitfalls.md` — **104 field-tested pitfalls**, each
   with symptom / root cause / fix, harvested from 20+ real open-source
   and user projects (quadcopter, balance car, FOC motor, smartwatch,
   bus analyzer, heater controller, industrial Modbus/CAN nodes…)
