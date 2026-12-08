@@ -2,6 +2,14 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.13.4 — OTA 安全差分启动（设计参考）（2026-12-08）
+
+- 用户指令：自行下载 github.com/VitorBoss/stm32-secure-patching-bootloader 沉淀，完成后删源码只留结果（①OTA 差分+签名，②CANopen/③BLE/④低功耗资料清单明确不做）。
+- 下载方式：codeload zip 快照（3.0MB，123 文件）；读码覆盖 README/Docs 五步集成/接口头 467 行/keys.py 三密钥类/prepareimage.py 654 行镜像流水线/postbuild.sh 504 行/translate_key_opcode.py opcode 转译/每板 linker .ld+API 地址表。
+- 产出：references/ota-secure-patch-boot.md（10 节）+ 坑 102（AES-CBC IV 唯一性纪律）+ SKILL/README/CHANGELOG 同步；知识层 37→38 篇、坑 101→102。
+- 性质声明：bootloader 本体预编译 .bin 闭源件，本篇拆的是工具链+接口头+链接器三块可读资产——诚实标注「设计参考，非上板实测」，能力表用 📖 标记与实测行区分。
+- 源码按用户要求已删除（%TEMP% 快照，不留本地副本）。
+
 ## v0.13.3 测量标定配方增量（不发版）
 
 - 来源：用户 @Downloads/STM32_VAMeter/（野火教学风格电压电流表，~1400 行 GBK）确认走 v0.9.7 增量模式（不新建 reference）。

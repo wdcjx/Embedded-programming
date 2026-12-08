@@ -1,5 +1,11 @@
 # CHANGELOG — embed 技能
 
+## v0.13.4（2026-12-08）
+
+- 新建 references/ota-secure-patch-boot.md（设计参考，非上板）：stm32-secure-patching-bootloader v1.3.0 全链路拆解——双 slot/SRAM 保留区布局、链接器符号派生（坑 64 根治范例）、.sfb/.sfbp 字节级格式（ECDSA P-256 签头+AES-CBC+IV 进签名头）、SE_PATCH_* 流式 IAP 状态机、密钥转 ARM opcode 存储、postbuild 流水线（git 自动版本/PatchRef 差分链管理）、生成检查单 8 条。
+- 坑 102 入库：AES-CBC 固件加密 IV 固定重用（证据=postbuild 每次删 iv.bin 强制新 IV；CBC 同 IV 两镜像明文差分泄漏/IV 篡改首块攻击/规矩四条）。域速查表 Flash/IAP 行同步。
+- SKILL.md 资源表新增 ota-secure-patch-boot 行（坑 101→102，version 0.13.4）；README 能力表新增「OTA 安全差分升级」行（设计参考标记）+坑/文档计数同步+文件树加行。
+
 ## v0.13.3（2026-12-08）
 
 - peripheral-recipes.md 新增 §16「测量标定与自动量程」（STM32_VAMeter 实测沉淀）：三点分段线性标定（首段过零+分段基底）+ 拟合/标定双模式运行时切换 + 双前端自动量程（滤波后饱和检测判据）+ 标定 UI 一条龙 + 踩坑实录（坑 67/57/91/44 全家族命中，无新坑）。节速查表同步加行。

@@ -15,7 +15,7 @@
 | ADC/传感器/数值换算 | 2, 24, 39, 52, 54, 56, 78 | 数值漂移；换算极性反；滤波除数错；Prescaler 域误解 |
 | 控制/PID/电机/看门狗 | 5, 10, 44, 45, 51, 58, 61, 62, 79, 86 | 高级定时器 PWM 无输出；调参无效；电机失控；死等发送；IWDG |
 | RTOS 集成 | 31, 32, 43, 60, 65, 66 | 任务饿死；进 STOP 睡不醒；句柄复用；运行期 malloc |
-| Flash/IAP/掉电 | 57, 64, 67, 97 | 参数掉电丢；双区变砖；IROM 没缩；时间戳 1980 |
+| Flash/IAP/掉电 | 57, 64, 67, 97, 102 | 参数掉电丢；双区变砖；IROM 没缩；时间戳 1980；OTA 加密 IV 重用 |
 | CubeMX/HAL 生成层 | 25, 26, 59, 90 | MspInit 重复/抢占；死初始化；勾选冲突 |
 | 读码考古/编码/复制扩散 | 17, 27, 29, 30, 35, 36, 37, 46, 47, 48, 63, 95 | 接手工程先扫这组；GBK 乱码；switch 贯穿；注释漂移 |
 | 内存与代码卫生 | 11, 18, 23, 98 | 大数组启动硬错；sprintf 越界；SPL shim；半吊子对象化 |
@@ -249,3 +249,5 @@
 100. **模板类代码不真编译 = 未验证（本仓库自证）**：v0.12.4 的 HardFault 模板连栽两次 arm-gcc——①注释块内嵌 `/* printf/RTT/LED */`，内层 `*/` 提前终止外层注释，余下中文说明变成裸代码（错误 `stray '\343' in program` + `expected identifier before '}' token`）；②自写 printf 封装 `hf_line(char *buf, int cap, const char *fmt, uint32_t a, uint32_t b, uint32_t c)` 固定 3 个整型参数，调用点实际传 2~5 个（含 `%s` 传字符串字面量）→ `too many arguments to function` / `指针传整型`。两个缺陷都逃过了"肉眼审查 + 本地只编别的文件"：没人编它，就等于没验过。规矩：①`templates/` 下每个文件必须进真实交叉编译 CI（本仓库 `tests/compile/build.sh` + `build.yml`，`arm-none-eabi-gcc -c -Wall -Wextra` 零警告）；②注释块内禁止再出现 `/*`、`*/` 组合（需要强调时用 `//` 行注释或直接省略）；③自写 printf/日志封装一律 `stdarg.h + vsnprintf` 变参，不做固定元数——调用点少传/多传参数在 x86 上也可能静默通过；④新增模板的同时更新 build.sh 目标计数，并在主机侧跑最快的验证路径（如 shell 模板的 gcc 单测 29 断言）。检查法：build.sh 输出 `N files compiled` 与 CI compile workflow 双绿。
 
 101. **姿态黑盒家族：DMP/抄来的四元数→欧拉角输出错位，反馈闭环掩盖标签错误**：姿态是技能库里黑盒化最严重的领域——四轴飞控与 OV-Watch 全用 inv_mpu DMP（87K+57K 闭源库，坐标系/融合权重/零偏全在固件里），USV 的 Madgwick 移植公式全对但输出映射三级错位（Convert 里 fhi 取 roll 公式位、Loop 拿它当航向、初始化又当 yaw 语义）——滤波器把姿态拉到物理正确，贴错标签的角度照样被人拿去控制，实物上「能跑」。三个高发症状：①欧拉角与物理旋转对不上（约定/顺序错，45° 后全错）；②yaw 漂移当 bug 查一周（六轴 yaw 本来不可观，零偏积分是数学性质）；③缓慢倾倒当 IMU 坏了（陀螺零偏无人估计，ki=0 时稳态=asin(bias/kp)）。规矩：①白盒优先——templates/attitude_mahony.c（19 断言合成激励单测，零依赖）+ references/attitude-estimation-whitebox.md；②四元数→欧拉角一个函数写死（顺序/轴向进注释），不拆中间变量传递（USV 错位正是拆成三个名字后各贴各的标签）；③换装方向在输入端做轴重排，绝不在输出端凑对；④交付六轴方案必须声明「yaw 会漂」；⑤滤波器放采样任务不放数据就绪中断（软浮点一拍 600μs+，坑 68 翻版）。参照 references/attitude-estimation-whitebox.md §8/§10。
+
+102. **AES-CBC 固件加密 IV 固定重用：同一密钥+同一 IV 加密两个镜像 = 明文 XOR 直泄漏**：stm32-secure-patching-bootloader 的 postbuild 每次**先删 iv.bin 再加密**（postbuild.sh 密钥准备段：`if [ -e "$iv" ]; then rm $iv; fi`），加密工具随机生成新 IV 写回文件供 pack 塞进被签名的镜像头——这是把「IV 每镜像唯一」做成流程强制而不是靠自觉。反面是一批真实事故模式：①把 IV 写死在代码/脚本里（最方便也最致命）——固件 v1 与 v2 明文前缀相同（启动代码/向量表占大头），CBC 首块密文直接 XOR 出 keystream 差分，向量表区域等于白送；②IV 固定+内容小改（差分升级的常态），攻击者连密文差分→明文差分都能恢复；③IV 随机但没进签名头——中间人篡改首块 IV 即可控解密后明文的第一块（CBC 的经典 IV 篡改攻击）。规矩：①IV/nonce 与密钥同级管理，每次加密新生成（os.urandom/硬件 RNG）；②IV 明文放头里没问题，但头必须在签名覆盖范围内（该体系 ECDSA 签头含 IV）；③打包脚本默认删旧 IV，注释写明为什么；④镜像长度补齐到 16 倍数再加密（该体系 pad 0xFF，明文 SHA256 在 pad 前算）。参照 references/ota-secure-patch-boot.md §4/§6。
