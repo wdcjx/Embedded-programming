@@ -8,9 +8,9 @@
 |---|---|---|
 | 时钟/时基/编译目标 | 1, 6, 13, 19, 55, 70, 87, 88 | 波特率或延时全错；TIM 频率不对；换 HSI 后时基漂移；FPU 编了没开；ARMCC 宏失配 |
 | 中断路由与 NVIC | 4, 14, 21, 28, 38, 49, 50, 92 | EXTI 进不了中断；中断静默失效；优先级怪异/靠复位默认 |
-| ISR 纪律与共享数据 | 15, 16, 20, 22, 42, 53, 68, 71, 82, 84, 91, 110 | ISR 卡死/丢数据；volatile 缺失；回调里跑 Init；跨文件盲区 |
+| ISR 纪律与共享数据 | 15, 16, 20, 22, 42, 53, 68, 71, 82, 84, 91, 110, 113 | ISR 卡死/丢数据；volatile 缺失；回调里跑 Init；跨文件盲区 |
 | 引脚/复用/初始化越权 | 3, 9, 34, 40, 72, 76, 85, 89, 93 | GPIO 配了没反应；引脚冲突被死码掩盖；.ioc 与代码漂移 |
-| 串口/协议帧/校验 | 7, 12, 41, 69, 73, 74, 77, 94, 96 | 串口收几字节就停；printf 卡死；帧头假同步；多字节拆装错 |
+| 串口/协议帧/校验 | 7, 12, 41, 69, 73, 74, 77, 94, 96, 114 | 串口收几字节就停；printf 卡死；帧头假同步；多字节拆装错 |
 | I2C/SPI/CAN/RS485 总线 | 8, 33, 75, 80, 81, 83 | I2C BUSY 卡死；CAN 邮箱锁死；RS485 方向钩子空着 |
 | ADC/传感器/数值换算 | 2, 24, 39, 52, 54, 56, 78 | 数值漂移；换算极性反；滤波除数错；Prescaler 域误解 |
 | 控制/PID/电机/看门狗 | 5, 10, 44, 45, 51, 58, 61, 62, 79, 86 | 高级定时器 PWM 无输出；调参无效；电机失控；死等发送；IWDG |
@@ -274,3 +274,7 @@
 111. **HAL ETH 驱动新旧 API 世代差：网上海量教程是旧式，混代必炸**：同一颗 MAC 两代驱动接口——旧式（HAL F4 1.x/CubeMX 老版，野火教程全系）：`HAL_ETH_TransmitFrame`+`HAL_ETH_GetReceivedFrame`+`heth.RxFrameInfos`+`HAL_ETH_DMATxDescListInit`+复制式收发（静态 `Rx_Buff[N][SZ]` 二维池+memcpy）；新式（现役 HAL，官方 CubeF4 例程）：`ETH_TxPacketConfig`+`HAL_ETH_Transmit_IT`+`HAL_ETH_ReadData`+`HAL_ETH_ReleaseTxPacket`+零拷贝（LWIP_MEMPOOL_DECLARE 私有池+pbuf_custom）。两代结构体字段、回调集（新式多了 RxAllocateCallback/错误码 HAL_ETH_ERROR_BUSY）、MspInit 里时钟宏全部不同——**按新教程抄 ethernetif、按老工程配 CubeMX（或反之）混代，轻则编译类型错，重则链接缺符号/收包无声丢**。生成前先认世代：看工程 HAL 版本里 `stm32f4xx_hal_eth.h` 有无 `ETH_TxPacketConfig`（有=新式）。老工程升级 HAL 不如整体换 ethernetif.c（新式是官方推荐+可零拷贝提速）。参照 references/lwip-ethernet-hal.md §1/§2/§3。
 
 112. **静态检查的「句柄类」误报判读：句柄指针被 ISR 访问≠共享数据竞争**：validator R3（ISR 访非 volatile 须 volatile）对 `osSemaphoreId`/`ETH_HandleTypeDef*`/`htim` 这类**句柄指针**天然保守误报——句柄只在初始化（单线程阶段）写入、之后只读，指向的内核/外设对象由 API 自身保证并发安全（`osSemaphoreRelease`、`HAL_TIM_IRQHandler` 的实现本身就是线程/中断安全设计）。真正需要 volatile 的是**数据本体跨上下文读写**（坑 110 的 flag、官方 LwIP 例程的 `RxAllocStatus` 池耗尽标志——同为 R3 命中，一条误报一条真坑）。判读法：R3 命中后先看变量类型——句柄指针（osXxxId/XX_HandleTypeDef*/xQueueHandle）→按 API 语义放行并在报告注明；数据值（uint8_t/int/结构体实例）→真隐患必修。这不能自动化（需要 API 语义知识），所以 R3 误报是有意保守：宁可人工判一次句柄，不可放过一个真标志。参照 references/lwip-ethernet-hal.md §8。
+
+
+113. **RTT「零侵入」的隐含前提：LOCK 档位盖不住的 ISR 写 RTT = WrOff 竞态坏缓冲**：SEGGER RTT 官方 LOCK 对 M3/M4/M7 用 BASEPRI=0x20（对齐 FreeRTOS configMAX_SYSCALL_INTERRUPT_PRIORITY），只屏蔽优先级数值 ≥0x20 的中断。若你把高速 ISR 配成更高逻辑优先级（数值 <0x20）且它也打日志，LOCK 挡不住多写者——两个上下文同时推进 WrOff，环形缓冲数据互相踩踏，J-Link 端看到乱码/丢帧，且**现象是偶发的**（大多数时候两个写者不同时进临界区）。「printf 不卡了」不等于「并发安全了」。核对动作：枚举所有写 RTT 的 ISR 的 NVIC 数值全部 ≥ BASEPRI；或该 ISR 里只置标志、任务态统一输出（ISR 纪律正解，参照 references/isr-and-concurrency-rules.md）。读码实证见 references/rtt-logger-porting.md §5。
+114. **printf 重定向钩子选错工具链文件 = printf 死活不出 RTT**：Syscalls 文件按工具链四选一（GCC=_write+newlib 可重入 _write_r、Keil=fputc 或 MDK RTE 勾 Compiler→I/O→STDOUT(user)、IAR/SES 各有对应）。armclang 也定义 __GNUC__，官方靠 __ARMCC_VERSION 排除——把 GCC 版文件塞进 MDK 工程（或反之）编译可能过、输出永远不出现，因为你的 libc 实际走的是另一个钩子。症状定位法：在钩子函数里打断点/翻转 GPIO 确认是否被调；没被调=钩子错了（工具链层），被调但不显示=RTT Viewer 通道/连接层。dbger.h 注释同证（MDK 必须勾 RTE STDOUT）。参照 references/rtt-logger-porting.md §7。

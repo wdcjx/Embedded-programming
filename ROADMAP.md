@@ -2,6 +2,17 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.14.4（2026-12-10）
+
+等样本清单第二项落地（RTT/EventRecorder 轨，路径 A 读码——**RTT 目标侧源码读码不需要 J-Link，只有真会话验证需要**）：
+
+- **SEGGER 官方源 8.10d**（镜像 HosseinSagha/segger-rtt）：SEGGER_RTT.c 1800 行全文读码——无锁双向环形缓冲（volatile 精确制导）、_WriteBlocking 的 DMB+WrOff 发布序、_DoInit 魔数倒序写入（J-Link 中间态防护）、LOCK 四档（BASEPRI 0x20 对齐 configMAX_SYSCALL）、UNCACHED_OFF（Cache 一致性）、三种 MODE、Syscalls 四工具链（GCC _write+_write_r newlib 重入双实现/armclang __ARMCC_VERSION 排除）。
+- **shadowthreed/dbger**：六级日志宏+LOG_BY_RTT/UART 双通道+**J-Scope 通道复用样本**（pragma pack(1)+aligned(4)+JScope_u2i1 命名+t4 实测失败注记）+RTT CMD（2025-11）。
+- **EventRecorder 摘编**（组件黑盒无源码，CMSIS-View/Arm 101407 文档）：SCVD+事件缓冲 NoInit RAM 崩溃证据存活——与 hardfault-forensics 复位带证据同族。
+- 坑 113（LOCK 档位与 ISR 优先级错配=偶发 WrOff 竞态）/114（printf 钩子选错工具链）；validator 5 文件 0V0W（活标杆第二例，与 MultiButton 并列）。
+- 临时目录 D:\stm32project\rtt_segger_tmp + rtt_dbger_tmp 用后即删（只留沉淀）。
+- **升实测触发条件**：J-Link 探针 + 一次真会话（RTT Viewer 连通+printf 通道 0 出文本+J-Scope 通道 1 出波形），届时把「读码样本」升「实测」并补会话记录。
+
 ## v0.14.3（2026-12-09）
 
 **等样本清单第一项落地：以太网 LwIP 轨**（用户点名双资源读码沉淀，临时目录用后即删）：

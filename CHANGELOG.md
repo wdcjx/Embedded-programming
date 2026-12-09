@@ -1,5 +1,14 @@
 # CHANGELOG — embed 技能
 
+## v0.14.4（2026-12-10）
+
+**等样本清单第二项落地：RTT 实时日志轨（读码样本，无 J-Link 不阻碍读码）**——路径 A 双样本（SEGGER 官方源 8.10d + shadowthreed/dbger）：
+
+- 新建 `references/rtt-logger-porting.md`（第 52 篇，11 节）：**无锁双向环形缓冲**（volatile 精确制导=只加对端指针，单写者故意不加——坑 15/96 的工业级正面教材）；**DMB 内存序三处**（数据先落内存指针后落=发布语义，M7 写缓冲防御）；控制块**魔数倒序写入**（J-Link 中途扫描防护——初始化完成前 RAM 不出现完整 "SEGGER RTT"）；LOCK 四档（M0=PRIMASK/M3-M7=BASEPRI 0x20 对齐 FreeRTOS/RISC-V=mstatus/裁剪=空）；三 MODE 选型；printf 重定向四工具链钩子表；dbger 六级日志+**J-Scope 通道复用**（pack(1)+aligned(4)+`JScope_u2i1` 命名，文本日志+图形化示波器同一体系）；EventRecorder 文档摘编（NoInit RAM 崩溃证据跨复位）。
+- 坑 113：RTT「零侵入」的隐含前提——LOCK 档位盖不住的 ISR 写 RTT=WrOff 偶发竞态坏缓冲（「printf 不卡了」≠「并发安全了」）；坑 114：printf 重定向钩子选错工具链文件（armclang 也定义 __GNUC__，__ARMCC_VERSION 排除；MDK 必勾 RTE STDOUT(user)）。
+- validator 工程级 5 文件 **0V0W**——与 MultiButton 同级「生成代码活标杆」（该加的 volatile 精确加、单写者不乱加）。
+- 触发词补「RTT 实时日志」；README 能力表加「调试通道与实时日志」行；真会话验证（J-Link 到手后 ping 一轮 RTT Viewer）=升实测的触发条件，记 ROADMAP。
+
 ## v0.14.3（2026-12-09）
 
 **「等样本」变「有样本」第一例：以太网 LwIP 轨（读码样本双工程）**——v0.14.2 路线图里的等样本第一项提前落地，官方+野火两个 F407 工程同芯片对照：

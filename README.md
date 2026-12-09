@@ -105,13 +105,14 @@
 | **低功耗 STOP 电池节点（L0）** | L0 模式选型四档、eventWait 事件位图框架（ISR 只置位）、STOP 进出七步序列（唤醒时钟预声明=坑 107 家族分裂）、LPTIM 双时钟账本（坑 108 SysTick 冻结）、外设睡前 DeInit 醒后按需重建+幂等守卫、负载电源门控（buck EN+上电稳定延时）、µA 测量四法与调试器三律（坑 109）、电流预算三列声明（数据手册/作者声称/本机实测）；validator `--density l0` 向量域 | 📖 第三方读码样本（v0.13.7） |
 | **多协议总线工具** | 多协议总线分析仪（F407VET6 HAL+LVGL 实测上板，**首个 CMake/CLion+arm-none-eabi-gcc 样本**）：9 端口（3 UART 含 RS485/2 CAN/2 SPI/2 I2C）监视+网桥+信号源探针三形态、HAL 弱回调=ISR 的 update 标志消费数据流、双时基（SysTick=HAL+TIM=lv_tick）、自研 APP 框架+椭圆轨道 PD 缓动菜单、CMake 工程四件事（.ld/GLOB_RECURSE/objcopy/OpenOCD）、FPU 编译选项必查 | ✅ Linno 总线分析仪实测（v0.10.0） |
 | **以太网与 TCP/IP** | LwIP 三代移植形态对照（官方 RTOS 零拷贝/野火旧式复制/NO_SYS 裸机轮询，F407 同芯片三样本）：零拷贝 RX 池+RxPktSemaphore/ethernetif_input 独立线程、TX pbuf 链拆描述符+BUSY 重试、lwipopts 起步值两套、新旧 HAL ETH API 世代差对照表（坑 111）、HAL_Phy 已生成层参数化（DP83848 组件化 IO 上下文/LAN8720 RMII 硬复位）、Netconn 服务器/客户端五步、DHCP 状态机与超时回退、MQTT 例程结构、validator 工程级调用实证（坑 110：跨文件 ISR 标志单文件模式必漏） | 📖 官方+野火读码样本（v0.14.3） |
+| **调试通道与实时日志** | SEGGER RTT 目标侧源码级读码（工业库活标杆，validator 0V0W）：无锁双向环形缓冲与 volatile 精确制导（只加对端指针）、DMB 内存序三处（数据先落指针后落=发布语义）、控制块魔数倒序写入（J-Link 中间态防护）、LOCK 四档与 BASEPRI=0x20 对 FreeRTOS 对齐（坑 113 ISR 优先级错配竞态）、三 MODE 选型（BLOCK 禁入 ISR/SKIP 日志/TRIM 定长帧）、printf 重定向四工具链钩子表（坑 114 钩子选错=printf 不出）、J-Scope 通道复用（pack(1)+aligned(4)+JScope_ 命名）、EventRecorder NoInit 崩溃证据（文档摘编） | 📖 SEGGER 官方源+dbger 读码样本（v0.14.4，等 J-Link 真会话升实测） |
 | **USB 设备与桌面外设** | USB 三类共存首见（CDC 虚拟串口/MSC 双 LUN U 盘/CUSTOM HID 多媒体键，F103RCTx HD 档实测）：CDC 环形缓冲红线（坑 96）、W25Q64 读改写磁盘层+FatFS 双卷、LetterShell 移植三件套、WS2812 三版对比 |
 | **门禁与人体测温** | 智能防疫门禁（F103C6Tx，**技能库最小目标芯片 32K Flash/10K RAM**）：MLX90614 非接触红外测温 SMBus 软件驱动（协议帧/PEC CRC-8 0x107/temp=raw×0.02−273.15/PWM→SMBus 切换/睡眠退出）、门禁判定链三分支（无效驻留/正常放行/异常人工解除）、舵机 CCR=angle/9+5、ST7735 QDtech 显示层、.ioc 与代码引脚漂移实例（busy PB2↔PB1）、PEC 前缀填错=校验恒失败仍返回数据、淘宝驱动 SPL→HAL 移植三查 | ✅ 门禁工程实测（v0.10.1） |
 | **工业通信与计量** | FreeModbus RTU 从机移植（BARE 四 port 文件职责/三件套契约/寄存器数组界面/RS485 方向钩子警示）、CAN 收发（位时序公式 baud=PCLK/(PSC×(1+BS1+BS2))/F1 收脚上拉输入与 USB 共用向量/过滤器组态/邮箱收发）、HLW8110 智能配电单元架构（Modbus 参数 EEPROM 化+IAP 从机 VTOR+四串口分工）、WS2812B PWM+DMA 双缓冲乒乓模板（99 行全量）、RC522 RFID 流程与 osDelay 宏适配、开源仓库不完整性检查（arm32_open 26 子工程横评） | ✅ 文件级（v0.10.3，Modbus+CAN 首见） |
 | **达妙电机与伺服执行器** | 推板机器人控制固件（F407ZET6 SPL+FreeRTOS，**首个 validator 零违规工程**）：达妙 DM 电机 MIT 协议全解（8B 位域帧 p16/v12/Kp12/Kd12/t12+float↔uint 线性映射+使能 0xFC/失能 0xFD/设零 0xFE+反馈状态码）、使能重试（上电 1~2s 启动窗口帧全丢）、多圈累计位置（±P_MAX 回绕补偿）、ID 扫描双模式（CAN ACK≠认帧）、PI 力矩前馈实测数据、CAN 诊断十连命令（CANERR/LOOPTEST 内部回环/CANSCOPE DWT 示波器/STB 五态扫描——"每条命令只切一刀"方法论）、NART 邮箱锁死与 CAN_Prescaler 语义两颗实战金坑、ESP-NOW 无线串口桥、CH9121 网口模块 TCP 流切包+单读者设计、OpenOCD 命令行烧录（Keil 5.20 驱动认不出新 DAPLink 的解法+ASCII 路径规矩） | ✅ 推板机器人实测（v0.10.7，达妙/ESP-NOW/网口模块/OpenOCD 首见） |
 | **电池管理系统（BMS）** | PackLink-BMS（F103C8T6+BQ76940 9 串，HAL+FreeRTOS，**首个 BMS/AFE 样本+首个带单元测试工程**）：BQ769x0 驱动全解（9S 逻辑→VC 通道索引表/GAIN+OFFSET 每次采样重读抗漂移/OV-UV trip 逆换算/SYS_STAT 映射/均衡寄存器 idx÷5 选位/wake 时序）、依赖注入三通道（运行时 bind/ops 虚表/__weak 存储钩子→业务零 HAL 依赖）、软件保护回差策略+手动 MOS 与保护优先级（开 MOS 必清锁存）、SOC 双路径（OCV 七点重锚+安时积分）、通信三协议共享命令处理器（RS485 ASCII/50B 工具帧/CAN 0x01~07+0x101 ACK）、BQRAW 诊断事务=volatile 标志+跳拍软互斥、36 用例 fail-fast 手写 runner+fake 后端注入、裸机/RTOS 双模式同一套业务 | ✅ BMS 工程实测（v0.10.8，BQ769x0/单元测试首见） |
 | **主机侧单测** | `templates/attitude_mahony.c/h` 与 `templates/shell.c/h` 的配套主机单测范式（`host-driver-testing.md`）：合成激励+双路径互证（激励闭式与滤波器内部公式零共享，19 断言理论值精确命中）、链接期弱符号注入（被测代码零改动的输出捕获，29 断言）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态=asin(bias/kp)）、寄存器映射 mock（声明未实测）——CI host-test 每天真跑 | ✅ 双绿（19+29 断言） |
-| **工程纪律与静态检查** | `validate_generated.py` v1.1.0（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 112 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识 | ✅ 四道 CI 防线：13 项静态回归 + arm-gcc 真实编译模板 |
+| **工程纪律与静态检查** | `validate_generated.py` v1.1.0（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识 | ✅ 四道 CI 防线：13 项静态回归 + arm-gcc 真实编译模板 |
 
 ## 纪律是怎么保证的：三层防线
 
@@ -120,7 +121,7 @@
 | 层 | 机制 | 管什么 | 强度 |
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行 | 硬性，不依赖模型状态 |
-| ② 知识层 | 51 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、112 条实测坑的反面模式 | 生成对应领域代码时命中 |
+| ② 知识层 | 52 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
 | ③ 客观层 | validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（13 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
@@ -173,7 +174,7 @@
 ## 反馈与社区
 
 - 问题/建议：[Issues](https://github.com/wdcjx/Embedded-programming/issues)——提问前先搜
-  [references/known-pitfalls.md](references/known-pitfalls.md)（112 条实测坑）与
+  [references/known-pitfalls.md](references/known-pitfalls.md)（114 条实测坑）与
   [references/symptom-quickref.md](references/symptom-quickref.md)（症状反查表）；
 - 经验交流/求助：[Discussions](https://github.com/wdcjx/Embedded-programming/discussions)；
 - 想沉淀自己的实测工程或增强 validator：规矩见 [CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -239,6 +240,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── ota-secure-patch-boot.md       # OTA 安全差分启动：双 slot/.sfb 格式/ECDSA+AES/密钥转 opcode（设计参考）
   ├── canopen-node-porting.md         # CANopen 协议栈移植：v4 线程契约/帧 ID 表/移植四洞（读码样本）
   ├── lwip-ethernet-hal.md            # 以太网 LwIP 移植：三代形态/新旧 HAL API 世代差/检查单 10 条（读码样本）
+  ├── rtt-logger-porting.md           # RTT 实时日志移植：无锁环形缓冲/DMB 内存序/LOCK 四档/J-Scope 复用（读码样本）
   ├── ble-wb55-gatt-hal.md            # STM32WB 双核 BLE：TL 三泵/GATT 三步/扩展 ATT（读码样本）
   ├── spl-peripheral-checklist.md   # 外设初始化顺序清单（纪律）
   ├── isr-and-concurrency-rules.md  # ISR/并发/volatile/临界区规则（纪律）
@@ -306,7 +308,7 @@ complete, discipline-checked firmware on its own.
 
 Discipline does not rely on the model behaving well — it is enforced by
 three layers: **① structure** (SKILL.md workflow/hard constraints/checklist
-loaded every session), **② knowledge** (51 on-demand reference docs routed
+loaded every session), **② knowledge** (52 on-demand reference docs routed
 by domain), **③ objective** (the validator script — VIOLATION must reach
 zero before delivery; for multi-file projects it also aggregates the
 machine-readable `EMBED MANIFEST` block in each delivered file to catch
@@ -316,7 +318,7 @@ cross-file pin conflicts and duplicate interrupt vectors).
   (clock-enable order, volatile/ISR discipline, blocking-in-ISR,
   busy-wait timeouts, NVIC grouping, vector names, HAL callbacks,
   RTOS API misuse). Code ships only when **VIOLATION count is zero**
-- `references/known-pitfalls.md` — **112 field-tested pitfalls**, each
+- `references/known-pitfalls.md` — **114 field-tested pitfalls**, each
   with symptom / root cause / fix, harvested from 20+ real open-source
   and user projects (quadcopter, balance car, FOC motor, smartwatch,
   bus analyzer, heater controller, industrial Modbus/CAN nodes…)
