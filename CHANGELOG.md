@@ -6,7 +6,8 @@
 
 - 新建 `references/host-driver-testing.md`：驱动主机侧单测范式——把 CI 里每天真跑的两套模式（attitude 19 断言 / shell 29 断言）写成可套用的方法论：合成激励+双路径互证（激励闭式与被测算法零代码共享，防自己证自己）、链接期弱符号注入（被测 .c 零改动捕获输出）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态 = asin(bias/kp)）、寄存器映射注入声明未实测。
 - 新建 `references/gcc-cmake-toolchain.md`：GCC/CMake 交叉工程模板——toolchain.cmake（TRY_COMPILE_TARGET_TYPE/-ffunction-sections+gc-sections/nano.specs 浮点代价）、F103C8 .ld 全骨架（六符号 _estack/_sidata/_sdata/_edata/_sbss/_ebss 与启动文件耦合）、启动文件密度选择表（含「Keil armcc 版 .s 不能喂 gcc」）、printf GCC 轨写 _write（非 fputc）+newlib-nano 无浮点开关、首次使用验证清单 7 条（链接级未实测声明）。IAP/参数页改 .ld 一行 vs Keil 对话框漏改（坑 64/67 的 GCC 视角）。
-- 后续两篇见对应 commit（memory-layout-linker / ll-driver-decision）。
+- 新建 `references/memory-layout-linker.md`：内存布局聚合篇（全部库内实测结论成体系）——Flash 分区四范式表（单区/参数页/IAP 双区/OTA 双 slot，各标实测工程）；三层视图（Keil 对话框 vs .ld vs VTOR 代码层，改必须成对）；VTOR+跳转五件套（坑 64 反面教材）；掉电安全三要素（魔数三态/先擦后写窗口/校验覆盖度，坑 57）；追加式磨损均衡（heater 24/7 设备）；NoInit 段崩溃取证（配 hardfault-forensics）；F4 CCM 不可 DMA（唯一标注「ST 手册结论，本机未实测」项）；决策树+检查单 8 条。
+- 后续一篇见对应 commit（ll-driver-decision）。
 
 ## v0.14.1（2026-12-09）
 
