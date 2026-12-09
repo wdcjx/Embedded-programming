@@ -36,6 +36,8 @@ BASELINE = [
     ('templates/main_rtos_spl.c','PASS', 0, 1),
     ('templates/main_hal.c',     'PASS', 0, 0),
     ('tests/l0_it_sample.c',     'PASS', 0, 0, 'l0'),
+    # lexer 顺序回归（V9）：字符字面量 '"' 必须先于字符串处理，否则假字符串吞掉违规
+    ('tests/char_lit_trap.c',    'FAIL', 2, 1),
 ]
 
 failures = []

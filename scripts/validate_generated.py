@@ -220,8 +220,8 @@ def neutralize(text):
     """注释和字符串替换为等长空白，保留行号与偏移。"""
     text = re.sub(r"/\*.*?\*/", blank_keep_newlines, text, flags=re.S)
     text = re.sub(r"//[^\n]*", blank_keep_newlines, text)
+    text = re.sub(r"'(?:\\.|[^'\\\n]){1,4}'", blank_keep_newlines, text)
     text = re.sub(r'"(?:\\.|[^"\\])*"', blank_keep_newlines, text)
-    text = re.sub(r"'(?:\\.|[^'\\])*'", blank_keep_newlines, text)
     # __attribute__((...)) 归一化为空白：__weak/used 等属性写法不影响函数定义本体
     text = re.sub(r"__attribute__\s*\(\([^)]*\)\)", blank_keep_newlines, text)
     text = blank_if0_segments(text)
@@ -318,7 +318,7 @@ def scan_globals(text):
     return out
 
 
-VALIDATOR_VERSION = "1.2.0"
+VALIDATOR_VERSION = "1.2.1"
 
 # ---------- 规则 ID 映射（消息内容 -> 稳定 ID） ----------
 # ID 供 Agent 程序化消费（--format json）与规则级单测（tests/rule_snippets/）断言。

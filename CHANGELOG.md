@@ -1,5 +1,13 @@
 # CHANGELOG — embed 技能
 
+## v0.14.5（2026-12-10）
+
+**validator P0 修复（外部对照实验报告，lexer 顺序 bug V9）**：`neutralize()` 字符串正则排在字符字面量**之前**——`char c = '"';` 中的引号先被字符串正则拿去与后续 `printf("x")` 的开引号配对成假字符串，把中间的违规代码整体抹白（对照组 2V 正确检出，咬合组假 PASS 0V，连 R11 警告都吞）。easyesp 已修同源，embed 此前修了宏表/#if 0/__attribute__ 唯独漏了这两行顺序。
+
+- 修复：对调顺序（先 `'...'` 后 `"..."`）+ 字符字面量正则收紧为**不跨行+限长 1~4 内容字符**（C 字符字面量物理上限；同时缓解反向风险——字符串内容含撇号误配对）。
+- 回归钉死：新基线样本 `tests/char_lit_trap.c`（FAIL 2V1W）进 ci_check.py BASELINE；反向用例（字符串撇号/`\x27` 转义）人工验证无副作用；六样本+20 规则单测+CI 全 PASS。validator 1.2.0→1.2.1。
+- 对照组样本 `tests/char_lit_control.c` 一并入库存档（与 trap 对照阅读）。
+
 ## v0.14.4（2026-12-10）
 
 **等样本清单第二项落地：RTT 实时日志轨（读码样本，无 J-Link 不阻碍读码）**——路径 A 双样本（SEGGER 官方源 8.10d + shadowthreed/dbger）：
