@@ -38,6 +38,15 @@ CASES = {
     "R1-L0": ("R1", ["r1_l0_bad.c"], ["--density", "l0"], "VIOL"),
     "R14": (["r14_a.c", "r14_b.c"], [], "VIOL"),
     "R15": (["r15_a.c", "r15_b.c"], [], "VIOL"),
+    # ---- v0.14.1 审计回归（Codex audit V1/V3/V4/V8）----
+    # R3-XFILE: 跨文件非 volatile（定义 a.c / ISR 写 b.c，聚合两遍才可见）
+    "R3-XFILE": ("R3", ["r1_xfile_a.c", "r1_xfile_b.c"], [], "VIOL"),
+    # R5-MACRO: 宏封装阻塞调用（#define LOG_IT(x) printf(x)）
+    "R5-MACRO": ("R5", ["r5_macro.c"], [], "VIOL"),
+    # R3-WEAK: __weak 限定符 ISR（旧 FUNC_RE 整函数漏检）
+    "R3-WEAK": ("R3", ["r3_weak.c"], [], "VIOL"),
+    # NO-R7-DECR: `timeout = timeout - 1` 减法写法不算缺超时（ABSENT 断言）
+    "NO-R7-DECR": ("R7", ["r7_ok.c"], [], "ABSENT"),
 }
 
 # R0 = 消息内容掉出规则映射表（文案改动后忘了同步 RULE_TABLE）。
@@ -55,10 +64,16 @@ def run_case(rule_id, files, extra_args, expect_level):
     except json.JSONDecodeError:
         return False, f"validator 输出不是合法 JSON: {proc.stdout[:120]!r} {proc.stderr[:120]!r}"
     rules_hit = [fd["rule"] for fd in data.get("findings", [])]
-    if rule_id not in rules_hit:
+    if expect_level != "ABSENT" and rule_id not in rules_hit:
         return False, f"未触发 {rule_id}（实际命中: {sorted(set(rules_hit))}）"
     if "R0" in rules_hit:
         return False, f"出现 R0（映射表失配）: {[m for m in (fd['message'] for fd in data['findings']) if fd['rule'] == 'R0']}"
+    if expect_level == "ABSENT":
+        if rule_id in rules_hit:
+            return False, f"不应触发 {rule_id}（实际命中: {sorted(set(rules_hit))}）"
+        if data.get("result") != "PASS":
+            return False, f"result 应为 PASS，实际 {data.get('result')}"
+        return True, f"未触发 {rule_id}（合法写法，findings {len(rules_hit)} 条）"
     if expect_level == "VIOL":
         if data.get("result") != "FAIL":
             return False, f"VIOL 级规则结果应为 FAIL，实际 {data.get('result')}"

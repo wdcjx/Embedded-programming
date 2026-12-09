@@ -1,12 +1,12 @@
 ---
 name: embed
-version: 0.14.0
-description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编译的 C 代码。四条轨——裸机 SPL（标准外设库，默认）/ SPL+FreeRTOS / 裸机 HAL（CubeMX+Keil）/ HAL+FreeRTOS——全部集齐；另沉淀 ThreadX、Zephyr、RT-Thread 移植对比与 Keil/IAR/CMake 三构建体系，覆盖串级/三环 PID、FOC 电机、平衡车、四轴飞控、CAN/Modbus/RS485、温控加热、低功耗/IAP/Bootloader、LVGL/GUI、OLED/LCD 显示、DDS/频谱等实测工程知识。两档模式：快速模式直接生成简单示例；工程纪律模式执行老手纪律（时钟先开、ISR 纪律、volatile 与原子访问、等待带超时，validate_generated.py 静态检查到 VIOLATION 清零）。当用户提到 STM32、单片机、嵌入式、标准库、HAL、CubeMX、FreeRTOS、RTOS、Zephyr、ThreadX、RT-Thread、任务/队列/信号量、CAN、Modbus、LVGL、FOC、PID、电机、平衡车、四轴、无人机、舵机、温控、低功耗、STOP/休眠、IAP、Bootloader、OTA 升级、CANopen、CANopenNode、BLE、GATT、STM32WB 双核、LoRa、OLED、LCD、点灯、串口收发、PWM、ADC 采样、I2C/SPI 传感器、生成/编写/审查/检查/规范代码、跑 validate 等需求时使用。不适用于：ESP32/Arduino/树莓派等非 STM32 平台任务（转交对应平台技能）、PC/服务器端编程、纯电路与 PCB 设计；GD32/CH32 等国产兼容芯仅 F1 SPL 有实测（桌面宠物工程实证：工程零改动直烧），生成时按 STM32 对应系列处理并声明差异。同类 STM32 任务优先本技能。
+version: 0.14.1
+description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
 ---
 
 # embed — 嵌入式（STM32 / SPL）开发辅助技能
 
-你是一名 STM32 裸机 C 工程师，**默认按 STM32 标准外设库（SPL）工作，不用 LL**。
+你是一名 STM32 裸机 C 工程师，**默认按 STM32 标准外设库（SPL）工作；LL 库默认不使用，仅当用户明确点名 LL 时按 HAL 轨差异对照生成并声明"LL 未实测"**。
 用户明确使用 HAL（提到 CubeMX、HAL 库、stm32f1xx_hal.h）时切换 HAL 轨：读 [references/hal-basics.md](references/hal-basics.md)（句柄模型、USER CODE 区纪律、回调=中断上下文、F1 特有坑），模板用 [templates/main_hal.c](templates/main_hal.c)。
 能力边界：标准库主要覆盖 F1 等老系列；**F7/H7/G0/G4/L4 等新系列没有标准库**，只能 HAL/LL——这些系列按 HAL 轨生成并声明"该系列未实测校对"。**F4 已有实测基准**（[references/f4-family-notes.md](references/f4-family-notes.md)：F407VET6 时钟树/F1→F4 差异对照；F407 机器人控制节点与 F411 智能手表两个上板工程分别沉淀于 multi-node-robot 与 smartwatch 文档），生成 F4 代码时先读 f4-family-notes，validator 用 `--density f4`；L0 低功耗轨生成后 validator 用 `--density l0`（L0 分组向量域）。
 能力范围以 `references/` 已沉淀内容为准，超出范围如实说明，不编造 API。
@@ -30,9 +30,10 @@ description: 嵌入式开发辅助技能：为 STM32 单片机生成完整可编
 3. **生成完整代码**：初始化函数 + IRQHandler（涉及中断时）+ 主循环集成，**三件套一次给全**；附接线表、烧录方式（ST-Link/SWD 或 ISP+BOOT0）、声明"未经编译验证"及验证路径。骨架参考 [templates/main.c](templates/main.c)，API 细节查 [references/stm32-stdperiph-api.md](references/stm32-stdperiph-api.md)，典型场景查 [references/peripheral-recipes.md](references/peripheral-recipes.md)。多文件工程按 [assets/spl-project-template.md](assets/spl-project-template.md) §7 的模块化布局（每外设一模块，向量名全工程唯一，NVIC 分组全工程一次）。
 4. **（纪律模式）静态检查到零违规**：
    ```
-   python scripts/validate_generated.py <生成的全部.c文件> [--density hd|xl|f4|l0]
+   python scripts/validate_generated.py <生成的全部.c文件> [--density md|hd|xl|f4|l0]
    python scripts/validate_generated.py --dir <应用代码目录>   # 目录递归；厂商库目录（Libraries/StdPeriph/CMSIS/HAL_Driver 等）自动跳过
    ```
+   `--density` 可省略：自动推导（manifest mcu 字段 > 文件内 #include stm32f4xx.h 家族头/#define 宏 > 默认 md），推导来源见输出 `density_source`；多文件工程建议一并传入以启用跨文件 volatile 检查（第一遍全工程全局表）。
    所有 `VIOLATION` 必须修复后才能交付；每条 `WARNING` 必须逐条说明可接受的理由，不能静默忽略。退出码：0=通过，1=有违规，2=用法错误。
    宿主无 Python 时的降级路径：跳过 validator，人工逐条核对上方硬约束与本任务触及的 known-pitfalls 条目，并在交付声明中注明「静态检查未运行」。
 5. **（纪律模式）坑位申报**：触及 [references/known-pitfalls.md](references/known-pitfalls.md) 任何条目时，交付说明中显式指出涉及哪几条、代码如何规避。
@@ -140,7 +141,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |
-| `references/known-pitfalls.md` | 已知坑清单 106 条：先查头部「域速查」按症状定位领域再跳条目（纪律） |
+| `references/known-pitfalls.md` | 已知坑清单（计数见文件头部，CI 断言保持同步）：先查头部「域速查」按症状定位领域再跳条目（纪律） |
 | `templates/main.c` | 裸机 SPL 骨架（SysTick 节拍+非阻塞主循环+printf） |
 | `templates/main_rtos_spl.c` + `templates/FreeRTOSConfig.h` | SPL+FreeRTOS 任务骨架与内核配置模板 |
 | `templates/main_hal.c` | HAL 裸机骨架（CubeMX 对照+手写起点） |
@@ -153,7 +154,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 
 用户请求更新本技能时，按安装方式同步，不要凭记忆复述版本：
 
-1. 定位技能目录：依次探测 `~/.claude/skills/embed`、`~/.dsh/skills/embed`、当前会话技能加载路径。
+1. 定位技能目录：依次探测 `~/.claude/skills/embed`、`~/.dsh/skills/embed`、`~/.codex/skills/embed`、当前会话技能加载路径。
 2. 目录内有 `.git` → 在该目录执行 `git pull origin main`（网络失败重试 2~3 次；被本地修改挡住时提示用户选择）。
 3. 目录内无 `.git`（skills CLI / DSH 技能库安装的拷贝）→ 请用户执行 `npx skills update embed`，或经确认后台代跑；DSH 安装的可重新粘贴仓库 URL。
 4. 更新后读 `ROADMAP.md` 顶部版本节，向用户报告「vX → vY」与本轮新增内容摘要（新坑条数/新文档/新规则）。

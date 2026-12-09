@@ -18,6 +18,7 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   7. CONTRIBUTING.md 坑计数若硬编码必须 == 实际（历史两次漂移 48->73->109）
   8. 坑域速查表零孤儿：每个坑号至少挂在一个域行上（症状定位不漏坑）
 """
+import glob
 import os
 import re
 import subprocess
@@ -147,6 +148,26 @@ for rel, verdict, exp_v, exp_w, keyword in AGG_BASELINE:
           and keyword in r.stdout)
     check(f"validator 聚合: {rel} -> {verdict} V={exp_v} W={exp_w} 含「{keyword}」",
           ok, f"实际 {got_verdict} V={got_v} W={got_w}" if not ok else '')
+
+# ---- 版本一致性（v0.14.1 审计 S3 防再犯）：SKILL frontmatter == CHANGELOG 顶节 ----
+skill_txt = open(os.path.join(ROOT, 'SKILL.md'), encoding='utf-8').read()
+m_skill_ver = re.search(r'^version:\s*([0-9.]+)\s*$', skill_txt, re.M)
+skill_ver = m_skill_ver.group(1) if m_skill_ver else '?'
+cl_txt = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
+m_cl_ver = re.search(r'^## (v[0-9.]+)', cl_txt, re.M)
+cl_ver = (m_cl_ver.group(1)[1:] if m_cl_ver else '?')
+check("版本一致: SKILL version == CHANGELOG 顶节", skill_ver == cl_ver,
+      f"SKILL={skill_ver} CHANGELOG={cl_ver}（发版忘同步 CHANGELOG）" if skill_ver != cl_ver else '')
+
+# ---- README references 篇数声明 == 实际（v0.14.1 审计 S3 防再犯）----
+n_refs = len(glob.glob(os.path.join(ROOT, 'references', '*.md')))
+rdme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
+counts = set()
+for m_cnt in re.finditer(r'(\d+)\s*(?:篇 references|on-demand reference docs?)', rdme):
+    counts.add(int(m_cnt.group(1)))
+ok_refs = counts == {n_refs} and counts
+check(f"README 篇数声明 == references 实际 {n_refs} 篇", ok_refs,
+      f"README 声明 {sorted(counts)} vs 实际 {n_refs}" if not ok_refs else '')
 
 # ---- 规则级单测：每条用例必须触发自己的规则 ID（含多密度用例）----
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run_rule_tests.py')],

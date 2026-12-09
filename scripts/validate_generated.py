@@ -125,7 +125,8 @@ L0_VECTORS = CORE_HANDLERS | {
 }
 
 FUNC_RE = re.compile(
-    r"(?m)^(?:static\s+)?[A-Za-z_]\w*[\s\*]+(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}]*)\)\s*\{"
+    r"(?m)^(?:__weak\s+|static\s+|inline\s+|register\s+|extern\s+)*"
+    r"[A-Za-z_]\w*[\s\*]+(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}]*)\)\s*\{"
 )
 DECL_RE = re.compile(
     r"(?m)^(?:static\s+)?(?:const\s+)?(?P<vol>volatile\s+)?"
@@ -133,6 +134,8 @@ DECL_RE = re.compile(
     r"(?P<name>[A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:=[^;\n]*)?;"
 )
 BLOCK_CALL_RE = re.compile(r"(?i)\b(delay\w*|hal_delay|printf|puts|sprintf|snprintf|scanf|gets)\s*\(")
+# 超时递减的四种等价写法（审计 V8：`timeout = timeout - 1` 也算递减）
+DECR_RE = re.compile(r"--\s*\w+|\w+\s*--|\w+\s*-\s*=|\b\w+\s*=\s*\w+\s*-\s*\d+")
 FLAG_COND_RE = re.compile(
     r"GetFlagStatus|GetITStatus|CheckEvent|GetCalibrationStatus|GetResetCalibrationStatus"
 )
@@ -188,12 +191,40 @@ def blank_keep_newlines(match):
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
+def blank_if0_segments(text):
+    """顶层 #if 0 ... #endif 段整段空白化（保换行/保行号）。
+
+    嵌套 #if 计数跳过；只处理裸 #if 0（#elif 0 不动，保守）。
+    审计 V7：死代码残留里的旧向量实现会误报 R2/R3。
+    """
+    out = []
+    depth = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        if depth:
+            if re.match(r"#\s*(if|ifdef|ifndef)\b", stripped):
+                depth += 1
+            elif re.match(r"#\s*endif\b", stripped):
+                depth -= 1
+            out.append(re.sub(r"[^\n]", " ", line))
+            continue
+        if re.match(r"#\s*if\s+0\b", stripped):
+            depth = 1
+            out.append(re.sub(r"[^\n]", " ", line))
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def neutralize(text):
     """注释和字符串替换为等长空白，保留行号与偏移。"""
     text = re.sub(r"/\*.*?\*/", blank_keep_newlines, text, flags=re.S)
     text = re.sub(r"//[^\n]*", blank_keep_newlines, text)
     text = re.sub(r'"(?:\\.|[^"\\])*"', blank_keep_newlines, text)
     text = re.sub(r"'(?:\\.|[^'\\])*'", blank_keep_newlines, text)
+    # __attribute__((...)) 归一化为空白：__weak/used 等属性写法不影响函数定义本体
+    text = re.sub(r"__attribute__\s*\(\([^)]*\)\)", blank_keep_newlines, text)
+    text = blank_if0_segments(text)
     return text
 
 
@@ -257,7 +288,37 @@ def is_isr_context(name, params=""):
     return is_isr(name, params) or name.endswith("Callback")
 
 
-VALIDATOR_VERSION = "1.1.0"
+def scan_globals(text):
+    """收集文件级全局变量定义 [(name, volatile?, line)]，跳过 extern 声明。
+
+    供 analyze() 与 main() 的全工程第一遍共用（审计 V1：跨文件 volatile 关联）。
+    函数体内的局部声明不进表（用函数 spans 排除）。
+    """
+    spans = []
+    for m in FUNC_RE.finditer(text):
+        open_idx = m.end() - 1
+        close_idx = match_brace(text, open_idx)
+        if close_idx != -1:
+            spans.append((m.start(), close_idx))
+    spans.sort()
+    out = []
+    prev = 0
+    for s0, e0 in spans:
+        for dm in DECL_RE.finditer(text[prev:s0]):
+            if dm.group(0).lstrip().startswith("extern"):
+                continue
+            out.append((dm.group("name"), bool(dm.group("vol")),
+                        line_of(text, prev + dm.start("name"))))
+        prev = e0 + 1
+    for dm in DECL_RE.finditer(text[prev:]):
+        if dm.group(0).lstrip().startswith("extern"):
+            continue
+        out.append((dm.group("name"), bool(dm.group("vol")),
+                    line_of(text, prev + dm.start("name"))))
+    return out
+
+
+VALIDATOR_VERSION = "1.2.0"
 
 # ---------- 规则 ID 映射（消息内容 -> 稳定 ID） ----------
 # ID 供 Agent 程序化消费（--format json）与规则级单测（tests/rule_snippets/）断言。
@@ -289,7 +350,8 @@ def rule_of(msg):
     return "R0"
 
 
-def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=None):
+def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=None,
+            project_globals=None):
     fname = path.name
 
     def add(line, level, msg):
@@ -333,6 +395,15 @@ def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=Non
     # "FreeRTOS.h" 等线索在 neutralize 后失配（规则级单测 R4 抓出的真实缺陷）
     rtos_used = bool(RTOS_DETECT_RE.search(raw_text if raw_text is not None else text))
 
+    # 阻塞宏表（审计 V3）：单层 #define 宏体含阻塞调用 -> ISR 里调用宏名同样报 R5。
+    # 不做完整宏展开，单行宏（含反斜杠续行合一）即可覆盖大半绕过场景。
+    block_macros = {}
+    macro_text = re.sub(r"\\\n", " ", text)
+    for mm in re.finditer(r"(?m)^#define\s+([A-Za-z_]\w*)\s*(?:\([^\n)]*\))?\s+([^\n]*)", macro_text):
+        bm = BLOCK_CALL_RE.search(mm.group(2))
+        if bm:
+            block_macros[mm.group(1)] = bm.group(1)
+
     # ---- 1. 中断函数名合法性 + 全工程唯一 ----
     for f in funcs:
         n = f["name"]
@@ -358,6 +429,18 @@ def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=Non
                 add(line_of(text, f["start"]), VIOL,
                     f"ISR '{f['name']}' 访问了非 volatile 全局变量 '{g_name}'"
                     f"（声明于本文件第 {g_line} 行）：与中断共享的变量必须 volatile")
+        # 跨文件共享变量（审计 V1）：定义在别的文件、本文件 ISR 直接访问。
+        # 单文件扫描天然盲区，由 main 的第一遍全工程收集补齐。
+        if project_globals:
+            local_names = {g[0] for g in globals_list}
+            for g_name, (g_vol, g_file) in project_globals.items():
+                if g_file == fname or g_name in local_names:
+                    continue
+                if g_name in used and not g_vol:
+                    add(line_of(text, f["start"]), VIOL,
+                        f"ISR '{f['name']}' 访问了非 volatile 全局变量 '{g_name}'"
+                        f"（定义于 {g_file}）：跨文件共享的 ISR 变量必须 volatile"
+                        "（extern 声明处也必须带 volatile）")
         if rtos_used:
             for cname in sorted(calls):
                 if cname in RTOS_TASK_API_MAP:
@@ -374,6 +457,11 @@ def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=Non
         for cm in BLOCK_CALL_RE.finditer(body):
             add(line_of(text, f["open"] + 1 + cm.start()), VIOL,
                 f"ISR '{f['name']}' 内调用阻塞函数 '{cm.group(1)}()'：中断内禁止延时/printf/忙等")
+        for bm_name, bm_target in block_macros.items():
+            for wm3 in re.finditer(rf"\b{re.escape(bm_name)}\s*\(", body):
+                add(line_of(text, f["open"] + 1 + wm3.start()), VIOL,
+                    f"ISR '{f['name']}' 内经宏封装调用阻塞函数："
+                    f"{bm_name}(...) -> {bm_target}()（中断内禁止延时/printf/忙等）")
         for wm in re.finditer(r"\bwhile\s*\(", body):
             op2 = wm.end() - 1
             cp2 = match_paren(body, op2)
@@ -400,7 +488,7 @@ def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=Non
         else:
             se = text.find(";", j)
             body = text[j: se + 1] if se != -1 else ""
-        if "--" not in cond + body and "-=" not in cond + body:
+        if not DECR_RE.search(cond) and not DECR_RE.search(body):
             add(line_of(text, m.start()), WARN,
                 "硬件等待循环未见超时退出（无递减计数）：每个等待必须有超时与失败分支，"
                 "若确可接受请在交付说明中给出理由")
@@ -439,9 +527,12 @@ def analyze(path, text, vectors, findings, irq_owner, density="md", raw_text=Non
     # 业务文件里这类 Init 通常是"按用户配置重配外设"（重配波特率/模式等），
     # 时钟由生成文件 MX_..._Init/MspInit 开启——单文件分析无法核实，降 WARNING；
     # SPL 轨与本地变量/裸指针初始化的纯业务文件（如 dw1000.c）仍判 VIOLATION。
+    # include 判定用原始文本（审计 V6：neutralize 抹白字符串后 include 分支永失配=死分支，
+    # 与 rtos_used 同一坑的第二次踩中）
     cube_ctx = bool(re.search(
         r"\bMX_\w+_Init\s*\(|#\s*include\s+\"(?:gpio|i2c|spi|usart|can|adc|tim)\.h\""
-        r"|\bHAL_\w+_Init\s*\(\s*&\s*h\w+", text))
+        r"|\bHAL_\w+_Init\s*\(\s*&\s*h\w+",
+        raw_text if raw_text is not None else text))
     for init_pat, label, clk_pat in PERIPHERALS:
         inits = list(re.finditer(init_pat, text))
         if not inits:
@@ -588,6 +679,58 @@ def cross_check(manifests, findings):
                              + "（一个向量只能有一个实现文件）"))
 
 
+MCU_DENSITY_RULES = (
+    (r"STM32F4", "f4"),
+    (r"STM32L0", "l0"),
+    (r"STM32F10X_XL|\bXL\b|F103[ZG]", "xl"),
+    (r"STM32F10X_HD|\bHD\b|F103[VZ][CE]", "hd"),
+    (r"STM32F10X_MD|\bMD\b|F103C[8B]|F103R[68]", "md"),
+)
+
+
+def _density_from_mcu(mcu_hints):
+    """manifest mcu 字段 -> 密度（取第一个能识别的提示）。"""
+    for hint in mcu_hints:
+        h = hint.upper()
+        for pat, d in MCU_DENSITY_RULES:
+            if re.search(pat, h):
+                return d
+    return None
+
+
+def _density_from_macros(raw_text):
+    """文件内目标宏/#include 家族头 -> 密度。
+
+    两类线索：#define STM32F10X_HD（Keil/Makefile 也有命令行预定义时文件内无），
+    #include "stm32f4xx.h" / "stm32l0xx_hal.h"（CubeMX 用户文件必有）。
+    """
+    m = re.search(r'#\s*include\s*[<"]stm32([a-z0-9]+?)_?(?:hal|ll)?(?:\.h)?[>"]', raw_text)
+    if m:
+        fam = m.group(1).lower()
+        if fam.startswith("f4"):
+            return "f4"
+        if fam.startswith("l0"):
+            return "l0"
+        if fam.startswith("f10x"):
+            if "xl" in fam:
+                return "xl"
+            if "hd" in fam:
+                return "hd"
+            if "md" in fam:
+                return "md"
+    if re.search(r"#.*define\s+STM32F4", raw_text):
+        return "f4"
+    if re.search(r"#.*define\s+STM32L0", raw_text):
+        return "l0"
+    if re.search(r"#.*define\s+STM32F10X_XL", raw_text):
+        return "xl"
+    if re.search(r"#.*define\s+STM32F10X_HD", raw_text):
+        return "hd"
+    if re.search(r"#.*define\s+STM32F10X_MD", raw_text):
+        return "md"
+    return None
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -597,23 +740,30 @@ def main(argv=None):
     ap.add_argument("--dir", help="递归检查该目录下所有 .c 文件")
     ap.add_argument("--format", choices=["text", "json"], default="text",
                     help="text=人读（默认）；json=机器读（带 validator 版本与规则 ID）")
-    ap.add_argument("--density", choices=["md", "hd", "xl", "f4", "l0"], default="md",
-                    help="向量表域：F103 密度 md/hd/xl，或 F4 家族 f4（TIM1_UP_TIM10/DMA Stream 等命名），默认 md（C8T6 等）")
+    ap.add_argument("--density", choices=["md", "hd", "xl", "f4", "l0"], default=None,
+                    help="向量表域：F103 密度 md/hd/xl，F4 家族 f4，L0 家族 l0；"
+                         "未传时自动推导（manifest mcu 字段 > 文件内 STM32F4xx/L0xx 宏 > 默认 md），"
+                         "json 输出的 density_source 标注来源")
     args = ap.parse_args(argv)
 
     paths = [Path(p) for p in args.files]
     if args.dir:
         paths.extend(sorted(p for p in Path(args.dir).rglob("*.c")))
+    # 保序去重（审计 V5：同一文件经 --dir 与显式参数重复传入 -> findings/files 计数翻倍）
+    seen = set()
+    uniq = []
+    for p in paths:
+        try:
+            key = str(p.resolve())
+        except OSError:
+            key = str(p)
+        if key not in seen:
+            seen.add(key)
+            uniq.append(p)
+    paths = uniq
     if not paths:
         ap.error("请提供至少一个 .c 文件或 --dir 目录")
 
-    vectors = set(MD_VECTORS)
-    if args.density in ("hd", "xl"):
-        vectors |= HD_XL_EXTRA
-    elif args.density == "f4":
-        vectors = set(F4_VECTORS)
-    elif args.density == "l0":
-        vectors = set(L0_VECTORS)
 
     findings = []  # (file, line, level, msg)
     irq_owner = {}
@@ -623,6 +773,9 @@ def main(argv=None):
     # 库/中间件目录不检查：时钟使能由应用层负责，厂商库源码没有 RCC 调用是正常的
     SKIP_DIR_PARTS = ("libraries", "stm32f10x_stdperiph_driver", "cmsis",
                       "hal_driver", "middlewares", "stdperiph")
+
+    # ---- 第一遍：读文件 + manifest + 全工程全局变量表（审计 V1 跨文件 volatile）----
+    work = []  # [(path, raw, neutralized_text, manifest)]
     for p in paths:
         if args.dir and any(part.lower() in SKIP_DIR_PARTS for part in p.parts):
             skipped += 1
@@ -636,12 +789,60 @@ def main(argv=None):
             findings.append((str(p), 0, WARN, "R99", f"无法读取：{exc}"))
             continue
         checked += 1
-        analyze(p, neutralize(raw), vectors, findings, irq_owner,
-                density=args.density, raw_text=raw)
         mf = parse_manifest(raw)
+        work.append((p, raw, neutralize(raw), mf))
         if mf:
             mf_name = mf.get("module") or p.name
             manifests[f"{mf_name} ({p.name})"] = mf
+
+    # ---- 密度自动推导（审计 V2：忘传 --density 时 F4/L0 真向量被误报 R1，诱导改坏正确代码）----
+    density_source = "cli"
+    density = args.density
+    if density is None:
+        mcu_hints = [mf.get("mcu", "") for _, _, _, mf in work if mf and mf.get("mcu")]
+        density = _density_from_mcu(mcu_hints)
+        if density:
+            density_source = "manifest"
+        else:
+            for _, raw, _, _ in work:
+                d2 = _density_from_macros(raw)
+                if d2:
+                    density = d2
+                    density_source = "macro"
+                    break
+        if density is None:
+            density = "md"
+            density_source = "default"
+    # manifest 宏双源冲突提示（推导结果与另一源不一致 -> WARNING，不静默选边）
+    if density_source == "manifest":
+        for _, raw, _, _ in work:
+            d2 = _density_from_macros(raw)
+            if d2 and d2 != density:
+                findings.append(("PROJECT(聚合)", 0, WARN, "R99",
+                                 f"密度推导冲突：manifest mcu 推得 {density}，"
+                                 f"文件宏推得 {d2}，已按 manifest 优先；请人工确认"))
+                break
+
+    # 向量表按密度选择
+    vectors = set(MD_VECTORS)
+    if density in ("hd", "xl"):
+        vectors |= HD_XL_EXTRA
+    elif density == "f4":
+        vectors = set(F4_VECTORS)
+    elif density == "l0":
+        vectors = set(L0_VECTORS)
+
+    # ---- 全工程全局表：name -> (volatile?, 定义文件) ----
+    project_globals = {}
+    for p, raw, nt, _ in work:
+        for g_name, g_vol, _line in scan_globals(nt):
+            project_globals.setdefault(g_name, (g_vol, p.name))
+
+    # ---- 第二遍：逐文件分析 ----
+    for p, raw, nt, _ in work:
+        analyze(p, nt, vectors, findings, irq_owner,
+                density=density, raw_text=raw,
+                project_globals=project_globals if len(work) > 1 else None)
 
     cross_check(manifests, findings)
 
@@ -650,7 +851,8 @@ def main(argv=None):
     if args.format == "json":
         print(json.dumps({
             "validator_version": VALIDATOR_VERSION,
-            "density": args.density,
+            "density": density,
+            "density_source": density_source,
             "files_checked": checked,
             "files_skipped": skipped,
             "violations": n_v,
@@ -679,6 +881,9 @@ def main(argv=None):
               "可检测跨文件引脚冲突）--")
     if skipped:
         print(f"-- 已跳过库/中间件目录文件: {skipped}（厂商库不参与纪律检查）--")
+    if density_source != "cli":
+        print(f"-- 密度域: {density}（自动推导，来源: {density_source}；"
+              "可用 --density 显式指定）--")
     if checked == 0:
         print("结果: 无可检查文件")
         return 2

@@ -2,6 +2,17 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.14.1（2026-12-09）
+
+外部审计修复轮（Codex 深度审计 embed-skill-audit.md：validator 8 缺陷 V1~V8 + 结构 S1~S6）：
+
+- **V1 跨文件 volatile（高危）**：两遍扫描重构——第一遍 scan_globals() 全工程全局表（name→volatile?/定义文件），第二遍 ISR 标识符跨文件匹配，报「定义于 {文件}」；单文件模式行为不变（project_globals 仅多文件传入）。
+- **V2 密度自动推导（高危）**：--density 默认 None；推导链 CLI>manifest mcu>文件头宏/include>md；json 加 density_source；双源冲突 WARNING。忘传参数不再产生假 VIOLATION 诱导改坏正确代码。l0_it_sample 不带参数自动推 l0 PASS 0V0W。
+- **V3 宏封装 R5**：单行宏预扫登记阻塞宏表，ISR 调宏名报「经宏封装」。**V4 __weak ISR**：FUNC_RE 限定符星号组+__attribute 归一化。**V7 #if 0**：blank_if0_segments 整段空白化。**V8 R7 减法超时**：DECR_RE 四写法。**V6 cube_ctx 死分支**：raw_text。**V5 去重**。
+- 规则单测 16→20（R3-XFILE/R5-MACRO/R3-WEAK/NO-R7-DECR+ABSENT 模式）；validator 1.1.0→1.2.0；基线六样本+CI 全 PASS。
+- 结构：S1 description 816→~160 字符（删路由劫持语）；S2 自更新加 ~/.codex/skills；S3 漂移修复（SKILL 坑数去数字化/README 46 篇/CHANGELOG 补 v0.14.0 节）；S4 LL 口径统一；S5 CON 垃圾删除；S6 SKILL 拆分暂缓（审计自己表扬「何时读」表设计）。
+- validator 记录：本轮全部缺陷来自单文件分析的天然盲区（跨文件/宏/限定符/死码），修复策略是保守扩展正反面都有回归样本钉死。
+
 ## v0.13.8（2026-12-08）
 
 - **validator L0 密度表**（低功耗轨闭环）：新增 `L0_VECTORS`（L011~L083 全系并集——EXTI 分组向量、I2C 单向量、LPTIM1、TIM2/TIM6_DAC/TIM21/TIM22、DMA 分组命名、LPUART1/AES/RNG/LCD/TSC/CRS 兼容名）+ `--density l0` 分派 + 截断检测并集。

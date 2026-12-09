@@ -1,5 +1,29 @@
 # CHANGELOG — embed 技能
 
+## v0.14.1（2026-12-09）
+
+外部审计修复轮（Codex 深度审计报告 8 个 validator 缺陷 + 6 项结构问题）：
+
+- **V1【高危】跨文件非 volatile 全局漏检**：analyze 只收本文件 globals_list，`globals.c 定义 + isr.c 写` 完全零报告。重构成两遍扫描：第一遍 scan_globals() 收集全工程全局表（name → volatile?/定义文件），第二遍逐文件 ISR 标识符匹配，报告「定义于 {文件}」级 VIOLATION。tests/rule_snippets/r1_xfile_a.c+b.c 钉入单测（R3-XFILE）。
+- **V2【高危】密度忘传产生假 VIOLATION**：F4/L0 文件忘传 `--density` 时真向量被判 R1 未知，诱导 agent 改坏正确代码。--density 默认值改 None + 自动推导链（CLI > manifest mcu 字段 > 文件内 #define/#include 家族头 > 默认 md），json 输出新增 density_source 字段，text 模式打印推导来源；manifest 与宏双源冲突时发 WARNING 不静默选边。
+- **V3 宏封装绕过 R5**：`#define LOG_IT(x) printf(x)` 宏体藏阻塞调用。analyze 预扫单行宏（含续行合一），宏体命中 BLOCK_CALL_RE 登记阻塞宏表，ISR 调宏名报「经宏封装调用阻塞函数」。r5_macro.c 钉入单测（R5-MACRO）。
+- **V4 __weak/inline 限定符致 ISR 整体漏检**：FUNC_RE 只认 static 前缀，`__weak void EXTI_IRQHandler` 整个函数不进分析。限定符改星号组（__weak|static|inline|register|extern）*；neutralize 顺带归一化 `__attribute__((...))`。r3_weak.c 钉入单测（R3-WEAK）。
+- **V5 重复传入双份 finding**：--dir + 显式文件同路径时 findings/files 计数翻倍。resolve() 后保序去重。
+- **V6 cube_ctx include 分支永失配**：neutralize 抹白字符串后 `#include "gpio.h"` 分支永不命中（死分支，rtos_used 同坑第二踩）。改用 raw_text。
+- **V7 #if 0 死代码仍参与分析**：neutralize 新增 blank_if0_segments()——顶层 #if 0 段嵌套计数整段空白化（保行号）。
+- **V8 R7 超时识别过窄**：`timeout = timeout - 1` 减法写法被误报缺超时。DECR_RE 四写法（--x/x--/x-=/x=x-n）。r7_ok.c 钉入单测（NO-R7-DECR，ABSENT 断言模式）。
+- 规则级单测 16→20 条（新增四审计回归 + run_rule_tests 支持 ABSENT 模式）；validator 版本 1.1.0→1.2.0。
+- **S1** SKILL.md frontmatter description 从 816 字符关键词轰炸压到 ~160 字符（删路由劫持语「同类 STM32 任务优先本技能」与低频长尾词）。
+- **S2** 自更新目录探测补 `~/.codex/skills/embed`。
+- **S3** 三处漂移修复：SKILL 表坑计数 106→去数字（CI 断言同步）；README 41→46 篇两处；CHANGELOG 补 v0.14.0 发版节（见下）。
+- **S4** LL 口径统一：「不用 LL」→「LL 默认不使用，仅用户明确点名时按 HAL 轨差异对照生成并声明未实测」（与能力边界行「只能 HAL/LL」生态事实不再矛盾）。
+- **S5** 根目录 CON 垃圾文件删除。
+- CI 17 项全 PASS（含新基线 20/20 规则单测）。
+
+## v0.14.0（2026-12-09，发版）
+
+发版节点（无新功能，v0.13.6~v0.13.8 累积）：STM32WB 双核 BLE 工程（v0.13.6）、L0 低功耗 STOP 电池节点（v0.13.7）、一致性巡检+CI 漂移守卫（v0.13.7a）、validator --density l0 五档密度域齐（v0.13.8）。Release 页已发布。
+
 ## v0.13.8（2026-12-08）
 
 - validator 新增 `--density l0`（STM32L011~L083 全系向量并集）：EXTI 分组向量（EXTI0_1/EXTI2_3/EXTI4_15）、I2C 无 EV/ER 拆分、LPTIM1、TIM2/TIM6_DAC/TIM21/TIM22（L0 无 TIM1/3/4）、DMA 分组命名、LPUART1/USART4_5/AES/RNG/LCD/TSC/CRS 系兼容名。v0.13.7 记录的 it.c R1 误报全部消除；low-power-stop-l0-hal.md validator 边界段改写为已支持。
