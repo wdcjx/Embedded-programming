@@ -119,7 +119,7 @@
 | 层 | 机制 | 管什么 | 强度 |
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行 | 硬性，不依赖模型状态 |
-| ② 知识层 | 47 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、109 条实测坑的反面模式 | 生成对应领域代码时命中 |
+| ② 知识层 | 48 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、109 条实测坑的反面模式 | 生成对应领域代码时命中 |
 | ③ 客观层 | validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（13 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
@@ -225,6 +225,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── bms-bq769x0-hal.md          # PackLink-BMS 电池管理（BQ769x0 AFE/单元测试首见）：依赖注入三通道/保护回差/SOC 双路径/36 用例
   ├── portable-lib-design.md       # 可移植单文件库设计范式（MultiButton 全解）：事件回调/位域压缩/锁外回调/mock 单测
   ├── host-driver-testing.md       # 驱动主机侧单测范式：合成激励双路径互证/弱符号注入/寄存器 mock（未实测声明）
+  ├── gcc-cmake-toolchain.md       # GCC/CMake 交叉编译模板：toolchain.cmake/.ld 六符号/启动文件密度表（链接级未实测声明）
   ├── hub75d-wifi-clock-hal.md     # HUB75D 点阵 WiFi 时钟：DMA-ODR 显示/ESP8266 AT 表驱动/双分区 OTA 两阶段激活
   ├── ws2812-weather-clock-spl.md    # WS2812 天气时钟灯：双芯片 ASCII 协议/nop 位拆/Blinker 生态/卡尔曼真身
   ├── smart-agri-aliyun-mqtt-hal.md # 智能农业双子工程：阿里云 IoT MQTT+coreJSON 零拷贝解析/继电器执行器
@@ -301,7 +302,7 @@ complete, discipline-checked firmware on its own.
 
 Discipline does not rely on the model behaving well — it is enforced by
 three layers: **① structure** (SKILL.md workflow/hard constraints/checklist
-loaded every session), **② knowledge** (47 on-demand reference docs routed
+loaded every session), **② knowledge** (48 on-demand reference docs routed
 by domain), **③ objective** (the validator script — VIOLATION must reach
 zero before delivery; for multi-file projects it also aggregates the
 machine-readable `EMBED MANIFEST` block in each delivered file to catch

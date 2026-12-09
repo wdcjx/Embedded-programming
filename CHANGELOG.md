@@ -5,7 +5,8 @@
 结构性增强轮（四篇新文档，全部基于既有实测资产产品化，零新领域）：
 
 - 新建 `references/host-driver-testing.md`：驱动主机侧单测范式——把 CI 里每天真跑的两套模式（attitude 19 断言 / shell 29 断言）写成可套用的方法论：合成激励+双路径互证（激励闭式与被测算法零代码共享，防自己证自己）、链接期弱符号注入（被测 .c 零改动捕获输出）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态 = asin(bias/kp)）、寄存器映射注入声明未实测。
-- 后续三篇见对应 commit（gcc-cmake-toolchain / memory-layout-linker / ll-driver-decision）。
+- 新建 `references/gcc-cmake-toolchain.md`：GCC/CMake 交叉工程模板——toolchain.cmake（TRY_COMPILE_TARGET_TYPE/-ffunction-sections+gc-sections/nano.specs 浮点代价）、F103C8 .ld 全骨架（六符号 _estack/_sidata/_sdata/_edata/_sbss/_ebss 与启动文件耦合）、启动文件密度选择表（含「Keil armcc 版 .s 不能喂 gcc」）、printf GCC 轨写 _write（非 fputc）+newlib-nano 无浮点开关、首次使用验证清单 7 条（链接级未实测声明）。IAP/参数页改 .ld 一行 vs Keil 对话框漏改（坑 64/67 的 GCC 视角）。
+- 后续两篇见对应 commit（memory-layout-linker / ll-driver-decision）。
 
 ## v0.14.1（2026-12-09）
 
