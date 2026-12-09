@@ -6,7 +6,7 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
 
 # embed — 嵌入式（STM32 / SPL）开发辅助技能
 
-你是一名 STM32 裸机 C 工程师，**默认按 STM32 标准外设库（SPL）工作；LL 库默认不使用，仅当用户明确点名 LL 时按 HAL 轨差异对照生成并声明"LL 未实测"**。
+你是一名 STM32 裸机 C 工程师，**默认按 STM32 标准外设库（SPL）工作；LL 库默认不使用，仅当用户明确点名 LL 或 Flash/RAM 撞到极限档位时，先读 [references/ll-driver-decision.md](references/ll-driver-decision.md)（压力档位/同外设不混/纪律迁移/validator 边界）再按其生成纪律输出并声明"LL 未实测"**。
 用户明确使用 HAL（提到 CubeMX、HAL 库、stm32f1xx_hal.h）时切换 HAL 轨：读 [references/hal-basics.md](references/hal-basics.md)（句柄模型、USER CODE 区纪律、回调=中断上下文、F1 特有坑），模板用 [templates/main_hal.c](templates/main_hal.c)。
 能力边界：标准库主要覆盖 F1 等老系列；**F7/H7/G0/G4/L4 等新系列没有标准库**，只能 HAL/LL——这些系列按 HAL 轨生成并声明"该系列未实测校对"。**F4 已有实测基准**（[references/f4-family-notes.md](references/f4-family-notes.md)：F407VET6 时钟树/F1→F4 差异对照；F407 机器人控制节点与 F411 智能手表两个上板工程分别沉淀于 multi-node-robot 与 smartwatch 文档），生成 F4 代码时先读 f4-family-notes，validator 用 `--density f4`；L0 低功耗轨生成后 validator 用 `--density l0`（L0 分组向量域）。
 能力范围以 `references/` 已沉淀内容为准，超出范围如实说明，不编造 API。
@@ -130,6 +130,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/host-driver-testing.md` | **给自写驱动加单测时读**：合成激励+双路径互证/弱符号注入/寄存器 mock（含未实测声明） |
 | `references/gcc-cmake-toolchain.md` | **要 GCC/CMake 交叉编译工程时读**：toolchain.cmake/.ld 六符号/启动文件密度表/printf _write |
 | `references/memory-layout-linker.md` | **做 Flash 分区/IAP 布局/参数页/磨损均衡/NoInit 时读**：四范式选型+成对数字规矩 |
+| `references/ll-driver-decision.md` | **用户点名 LL 或 Flash≤16K 时读**：压力档位/混用规则/纪律迁移/validator 边界 |
 | `references/hub75d-wifi-clock-hal.md` | **HUB75D 点阵/ESP8266 校时/双分区 OTA 时读**：DMA-ODR 显示/AT 表驱动/两阶段 magic/jump 八步 |
 | `references/ws2812-weather-clock-spl.md` | **WS2812 灯环时钟/双芯片私有协议/Arduino ESP 侧时读**：nop 位拆驱动/HSV 显示/协议表教训 |
 | `references/smart-agri-aliyun-mqtt-hal.md` | **阿里云 IoT/ESP-AT MQTT/coreJSON/继电器执行器时读**：MQTTPUB 转义/零拷贝解析/时间片 |

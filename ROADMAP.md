@@ -9,8 +9,11 @@
 - **⑧ 驱动主机侧单测范式**（已完成）：新建 references/host-driver-testing.md——三模式选型表（合成激励+双路径互证 / 链接期弱符号注入 / 寄存器映射注入【未实测声明】）；attitude 7 用例矩阵（含 2 个白盒机制用例：ki=0 稳态=asin(bias/kp)、ki>0 积分项=负零偏）；shell 弱符号覆盖（g_cap 捕获缓冲+CHECK_STR）；LCG 确定性噪声；9 条加测检查单。落笔前本地实测双绿（19+29 断言 PASS）。
 - **⑤ GCC/CMake 工具链模板**（已完成）：新建 references/gcc-cmake-toolchain.md——Keil 隐式→GCC 显式心智转换表（5 项对应）；toolchain.cmake 全文（TRY_COMPILE_TARGET_TYPE 防探测失败/-ffunction-sections+--gc-sections 裁剪/nano.specs 浮点代价）；CMakeLists SPL 骨架（objcopy/size 后处理）；F103C8 .ld 全骨架（六符号与启动文件拷贝循环耦合、KEEP 防向量表被 gc）；启动文件密度表（Keil armcc .s 不能喂 gcc）；printf _write（GCC 轨）；首次使用验证清单 7 条。实测声明：编译级 CI 每天跑，链接级本机无工具链未实测（清单配套）。
 - **⑥ 内存布局/链接指南**（已完成）：新建 references/memory-layout-linker.md——Flash 四范式选型表（各标实测工程）；三层视图（IROM 对话框/.ld MEMORY/VTOR 代码层，「分区边界数字必须两处成对」=坑 64/67 的体系化）；跳转五件套代码；掉电安全三要素；追加式磨损均衡（heater）；NoInit 段（配 hardfault-forensics）；F4 CCM 不可 DMA 唯一标注「ST 手册结论未实测」；决策树+检查单 8 条。
-- **④ LL 决策文档**（进行中）：何时值得切 LL + HAL→LL 混用规则 + 「配方未实测」声明；LL/HAL 代码体积对比用本地 arm-gcc -c 实测出真数字（编译级实测，运行未上板）。
-- **等样本清单**（进 ROADMAP 持久跟踪，触发条件=实测样本出现）：LwIP/以太网轨（Nucleo-F429ZI 或 F107 最便宜）；G0/G4/L4/H7 最小上板基准（G071 Nucleo ~¥35）；H7 双核（HSEM/固件分区）；RTT/EventRecorder（需 J-Link）；STM32WL LoRa。
+- **④ LL 决策文档**（已完成）：新建 references/ll-driver-decision.md——压力档位（≥64K 不值得/heater F103C6 32K=HAL 下界实证/≤16K 才是 LL 真实需求/热点寄存器直写优先）；同外设实例不可混+CubeMX 逐外设选轨入口；纪律迁移表（HAL 托管 5 件事全裸露）；生成纪律 5 条；validator LL 宏漏报边界（等样本再扩规则）；体积数字全部库内实证锚点不引第三方（本机无 arm-gcc，CI 侧对比留给等样本清单）。
+
+**本轮四件全部完成**：技能库 47→50 篇 references；CI 全 PASS；未新增坑（决策/聚合类文档无新坑素材，诚实优于凑数）。
+
+- **等样本清单**（进 ROADMAP 持久跟踪，触发条件=实测样本出现）：LwIP/以太网轨（Nucleo-F429ZI 或 F107 最便宜）；G0/G4/L4/H7 最小上板基准（G071 Nucleo ~¥35）；H7 双核（HSEM/固件分区）；RTT/EventRecorder（需 J-Link）；STM32WL LoRa；LL 首个实测工程（同时触发 validator LL 时钟宏扩展）。
 
 ## v0.14.1（2026-12-09）
 
