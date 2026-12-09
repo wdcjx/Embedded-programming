@@ -1,7 +1,7 @@
 ---
 name: embed
-version: 0.14.2
-description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
+version: 0.14.3
+description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
 ---
 
 # embed — 嵌入式（STM32 / SPL）开发辅助技能
@@ -138,6 +138,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/hardfault-forensics.md` | **崩溃/死机/HardFault 时读**：CFSR 速查表/栈帧解读/取证模板接入/复位带证据 |
 | `references/ota-secure-patch-boot.md` | **OTA/差分升级/固件签名/防回滚时读**：双 slot 布局/.sfb 字节级格式/ECDSA+AES-CBC/密钥转 opcode/IV 纪律（设计参考） |
 | `references/canopen-node-porting.md` | **CANopen 从机/协议栈移植时读**：v4 线程契约/通信复位环/帧 ID 表/空锁宏与 ISR 忙等两坑（读码样本） |
+| `references/lwip-ethernet-hal.md` | **以太网/LwIP/TCP/UDP/MQTT 联网时读**：三代移植形态（RTOS 零拷贝/旧式复制/裸机）/lwipopts 起步值/新旧 HAL API 世代差（读码样本） |
 | `references/shell-cli-design.md` | **加串口命令调试入口时读**：零依赖最小 shell/ISR 只搬字节/行编辑边界 |
 | `references/attitude-estimation-whitebox.md` | **IMU 姿态角/四元数/欧拉角/DMP/Madgwick/Mahony 时读**：传感器模型/约定陷阱/合成激励单测 |
 | `references/ble-wb55-gatt-hal.md` | **生成 STM32WB 双核 BLE 时读**：TL 三泵/IPCC/MB_MEM 专段/GATT 三步范式/扩展 ATT 分段 |

@@ -8,7 +8,7 @@
 |---|---|---|
 | 时钟/时基/编译目标 | 1, 6, 13, 19, 55, 70, 87, 88 | 波特率或延时全错；TIM 频率不对；换 HSI 后时基漂移；FPU 编了没开；ARMCC 宏失配 |
 | 中断路由与 NVIC | 4, 14, 21, 28, 38, 49, 50, 92 | EXTI 进不了中断；中断静默失效；优先级怪异/靠复位默认 |
-| ISR 纪律与共享数据 | 15, 16, 20, 22, 42, 53, 68, 71, 82, 84, 91 | ISR 卡死/丢数据；volatile 缺失；回调里跑 Init；跨文件盲区 |
+| ISR 纪律与共享数据 | 15, 16, 20, 22, 42, 53, 68, 71, 82, 84, 91, 110 | ISR 卡死/丢数据；volatile 缺失；回调里跑 Init；跨文件盲区 |
 | 引脚/复用/初始化越权 | 3, 9, 34, 40, 72, 76, 85, 89, 93 | GPIO 配了没反应；引脚冲突被死码掩盖；.ioc 与代码漂移 |
 | 串口/协议帧/校验 | 7, 12, 41, 69, 73, 74, 77, 94, 96 | 串口收几字节就停；printf 卡死；帧头假同步；多字节拆装错 |
 | I2C/SPI/CAN/RS485 总线 | 8, 33, 75, 80, 81, 83 | I2C BUSY 卡死；CAN 邮箱锁死；RS485 方向钩子空着 |
@@ -19,9 +19,9 @@
 | CubeMX/HAL 生成层 | 25, 26, 59, 90 | MspInit 重复/抢占；死初始化；勾选冲突 |
 | 读码考古/编码/复制扩散 | 17, 27, 29, 30, 35, 36, 37, 46, 47, 48, 63, 95 | 接手工程先扫这组；GBK 乱码；switch 贯穿；注释漂移 |
 | 内存与代码卫生 | 11, 18, 23, 98 | 大数组启动硬错；sprintf 越界；SPL shim；半吊子对象化 |
-| 黑盒与未验证 | 99, 100, 101 | 崩溃零取证；模板没真编；姿态输出错位 |
+| 黑盒与未验证 | 99, 100, 101, 112 | 崩溃零取证；模板没真编；姿态输出错位 |
 | BLE/无线与协商链 | 105, 106 | 调试分支引用不存在变量；扩展功能静默截断；协商前置断裂 |
-| 协议栈移植/CAN | 103, 104 | 移植库的锁宏空展开=移植未完成；ISR 回调链上忙等发送=bus-off 整机冻结 |
+| 协议栈移植/CAN/以太网 | 103, 104, 111 | 移植库的锁宏空展开=移植未完成；ISR 回调链上忙等发送=bus-off 整机冻结 |
 | 低功耗/STOP/测量 | 64, 65, 107, 108, 109 | IAP 双区变砖；睡不醒/醒来时钟乱；STOP 唤醒时钟按家族分裂；睡眠中账本冻结；测功耗调试器没拔 |
 
 
@@ -268,3 +268,9 @@
 108. **睡眠态把超时账本挂在 SysTick 上=账本死了**：SysTick 时钟在 STOP 中停止：`HAL_GetTick()`/`HAL_Delay()` 的时间在睡眠中冻结，醒来后所有基于毫秒账本的超时判断跳变或永远不触发。电池节点的正解是双时钟：运行态 SysTick 1ms，睡眠态 LPTIM（LSI/LSE 源，STOP 中持续走）粗粒度累计（blues/note-stm32l0 实例：LPTIM1 TimeOut 模式 2s 一次 CompareMatch，`totalTimerMs += 2000`），等待/超时判断**只认睡眠账本**。附带代价要声明：超时粒度=LPTIM 周期（2s 量化）+LSI ±% 级漂移；换 LSE 得准秒级。规矩：进 STOP 的代码里禁止用 HAL_GetTick 计算跨睡眠的 deadline；睡眠节拍选「最粗可接受」——每多一次唤醒中断都是纯烧的能量。
 
 109. **调试器连着测 STOP：永不入睡 + 电流表读数全废**：SWD/JTAG 时钟在深睡中挂起：调试器连接着 STOP 永远进不去（代码单步看着"正常"其实根本没睡），电流表测出的也是"调试态"数字而非电池态。M0 附加限制：CoreDebug->DHCSR 不存在，运行时无法检测调试器是否在线，只能编译期宏切换（blues/note-stm32l0 用 `#define DEBUGGING false`；M3/M4 可动态读 DHCSR C_DEBUGEN 位）。规矩：测功耗必拔调试器；看 STOP 用 LED 指示（灭=STOP、亮=运行），别用断点断在 EnterSTOP 前自我感动；交付低功耗代码时附编译期 DEBUG 开关并在说明里写明两种构建的电流差异。
+
+110. **ISR↔线程交接用裸标志而非 RTOS 原语；跨文件共享时纪律检查必须工程级调用**：LwIP 三代样本对照实证——官方新式用 `osSemaphoreRelease/Wait`（FreeRTOS 信号量 API 本身线程安全，中断↔线程交接零负担）；野火裸机形用 `flag`（RxCpltCallback 写 int 非 volatile、main 循环读），且 flag 定义在 main.c、写入在 bsp_eth.c（extern）。**validator 实证**：单文件模式（只传 bsp_eth.c）对跨文件标志零报告——直觉会以为「工具看不见」，工程级模式（两文件一起传入）立刻命中并给出「定义于 ping_main.c」级报告（V1 双扫描按设计工作）。真坑是**调用方式**：逐文件单跑 validator=弱保证，跨文件共享的 ISR 标志、跨文件的时钟使能全部漏检；工程级一次传全才是强保证。工程规矩：①ISR 共享标志定义与 ISR 访问同文件（或集中共享头+全 volatile）；②纪律检查永远工程级调用（--dir 或全文件列表）；③RTOS 形态一律信号量/队列，裸标志出现即是味道。参照 references/lwip-ethernet-hal.md §4/§7/§8。
+
+111. **HAL ETH 驱动新旧 API 世代差：网上海量教程是旧式，混代必炸**：同一颗 MAC 两代驱动接口——旧式（HAL F4 1.x/CubeMX 老版，野火教程全系）：`HAL_ETH_TransmitFrame`+`HAL_ETH_GetReceivedFrame`+`heth.RxFrameInfos`+`HAL_ETH_DMATxDescListInit`+复制式收发（静态 `Rx_Buff[N][SZ]` 二维池+memcpy）；新式（现役 HAL，官方 CubeF4 例程）：`ETH_TxPacketConfig`+`HAL_ETH_Transmit_IT`+`HAL_ETH_ReadData`+`HAL_ETH_ReleaseTxPacket`+零拷贝（LWIP_MEMPOOL_DECLARE 私有池+pbuf_custom）。两代结构体字段、回调集（新式多了 RxAllocateCallback/错误码 HAL_ETH_ERROR_BUSY）、MspInit 里时钟宏全部不同——**按新教程抄 ethernetif、按老工程配 CubeMX（或反之）混代，轻则编译类型错，重则链接缺符号/收包无声丢**。生成前先认世代：看工程 HAL 版本里 `stm32f4xx_hal_eth.h` 有无 `ETH_TxPacketConfig`（有=新式）。老工程升级 HAL 不如整体换 ethernetif.c（新式是官方推荐+可零拷贝提速）。参照 references/lwip-ethernet-hal.md §1/§2/§3。
+
+112. **静态检查的「句柄类」误报判读：句柄指针被 ISR 访问≠共享数据竞争**：validator R3（ISR 访非 volatile 须 volatile）对 `osSemaphoreId`/`ETH_HandleTypeDef*`/`htim` 这类**句柄指针**天然保守误报——句柄只在初始化（单线程阶段）写入、之后只读，指向的内核/外设对象由 API 自身保证并发安全（`osSemaphoreRelease`、`HAL_TIM_IRQHandler` 的实现本身就是线程/中断安全设计）。真正需要 volatile 的是**数据本体跨上下文读写**（坑 110 的 flag、官方 LwIP 例程的 `RxAllocStatus` 池耗尽标志——同为 R3 命中，一条误报一条真坑）。判读法：R3 命中后先看变量类型——句柄指针（osXxxId/XX_HandleTypeDef*/xQueueHandle）→按 API 语义放行并在报告注明；数据值（uint8_t/int/结构体实例）→真隐患必修。这不能自动化（需要 API 语义知识），所以 R3 误报是有意保守：宁可人工判一次句柄，不可放过一个真标志。参照 references/lwip-ethernet-hal.md §8。

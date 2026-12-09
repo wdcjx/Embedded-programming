@@ -2,6 +2,17 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.14.3（2026-12-09）
+
+**等样本清单第一项落地：以太网 LwIP 轨**（用户点名双资源读码沉淀，临时目录用后即删）：
+
+- **官方例程**（sparse clone 失败→raw.githubusercontent 逐文件取 12 核心文件）：`LwIP_HTTP_Server_Netconn_RTOS`（STM324xG_EVAL F407+DP83848 MII+LwIP 2.1+FreeRTOS）——零拷贝 RX（RxBuff_t=pbuf_custom+LWIP_MEMPOOL 12 池）、ethernetif_input 独立线程（osPriorityRealtime）、TX pbuf 链拆描述符+BUSY 信号量重试+ETHIF_TX_TIMEOUT、PHY 组件化 IO 上下文（RegisterBusIO/GetLinkState 四态→MACConf）、MCO1 送 MII 时钟、DHCP 状态机（超时 4 次回静态）、Netconn 服务器五步。
+- **野火霸天虎**（github.com/Embedfire，407MB 23 例程：iperf×4/mqtt×3/ping_raw/tcpecho×3/webclient_sdram 等）：FreeRTOS+HAL+LwIP 2.1 旧式 API 形态——TX memcpy 进 TxDesc->Buffer1Addr（无零拷贝）、ousem 首调用竞态、ethernetif_update_config 1s 超时 goto、lwipopts 大缓冲全家桶（25K/20 池/SND 11）。
+- **三代形态对照表**进 references/lwip-ethernet-hal.md（51 篇，10 节）：RTOS 零拷贝 / RTOS 旧式复制 / NO_SYS 裸机轮询（ping_interrupt_raw：lwip_init+ethernet_input 直挂+sys_check_timeouts）——同芯片 F407 三样本=移植形态决策教具。
+- **坑 110/111/112**：工程级调用规矩（validator V1 双扫描实证有效：ping flag 单文件零报告、工程级「定义于 ping_main.c」精确命中）；HAL ETH 新旧 API 世代差（网文混抄=undefined 全家桶）；R3 句柄类误报判读。
+- 触发词补「以太网 LwIP」；README 能力表+文件树+计数同步。validator 误报判读法沉淀（heth 类句柄按 API 语义/DEBUG_USART_IRQHandler 宏重命名）。
+- **临时目录纪律**：D:\stm32project\lwip_ebf_tmp + lwip_st_tmp 读码完成后整目录删除，仓库只留沉淀文档（用户点名「做完之后删除下载的 只留下沉淀内容」）。
+
 ## v0.14.2（2026-12-09）
 
 结构性增强轮（外部建议 5+4 条评估后的落地：四件「有实测地基」的今天做，五件「等样本」的记入路线）：

@@ -1,5 +1,14 @@
 # CHANGELOG — embed 技能
 
+## v0.14.3（2026-12-09）
+
+**「等样本」变「有样本」第一例：以太网 LwIP 轨（读码样本双工程）**——v0.14.2 路线图里的等样本第一项提前落地，官方+野火两个 F407 工程同芯片对照：
+
+- 新建 `references/lwip-ethernet-hal.md`（10 节，51 篇）：**LwIP 三代移植形态对照**——官方 `LwIP_HTTP_Server_Netconn_RTOS`（RTOS 零拷贝：RX 池 RxPktSemaphore/ethernetif_input 独立线程，TX pbuf 链拆描述符+BUSY 信号量重试，DP83848 组件化 IO 上下文）、野火霸天虎（FreeRTOS+旧式 HAL ETH API+memcpy 复制链路，LAN8720 RMII+PHY 硬复位）、野火 `ping_interrupt_raw`（NO_SYS 裸机：lwip_init+ethernet_input 直挂+主循环 sys_check_timeouts）——同芯片三代形态是移植决策的最佳教具；lwipopts 起步值两套（官方 10K/8 池 vs 野火 25K/20 池）、Netconn 服务器五步、DHCP 状态机超时回退、MQTT 例程结构；新旧 HAL ETH API 世代差对照表（HAL_ETH_Start_IT/RxCallback 家族 vs TransmitFrame/GetReceivedFrame 家族，跨世代网文混抄=编译错误满天飞的根源）。
+- 坑 110：**纪律检查必须工程级调用**——ping 的 ISR flag（main.c 定义/bsp_eth.c 写）单文件模式零报告，工程级传入立刻命中「定义于 ping_main.c」级报告；逐文件单跑=弱保证，跨文件 ISR 标志+跨文件时钟使能全漏。坑 111：HAL ETH 新旧 API 世代差（网文混抄症状=API 全 undefined）。坑 112：R3 句柄类误报判读法（句柄指针按 API 语义放行/数据值必修）。
+- 临时目录 `D:\stm32project\lwip_ebf_tmp`（407MB 野火全库）+ `lwip_st_tmp` 用后即删，只留沉淀内容（用户点名）。
+- frontmatter description 补「以太网 LwIP」触发词；README 能力表加「以太网与 TCP/IP」行。
+
 ## v0.14.2（2026-12-09）
 
 结构性增强轮（四篇新文档，全部基于既有实测资产产品化，零新领域）：
