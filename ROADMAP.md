@@ -2,6 +2,16 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.14.2（2026-12-09）
+
+结构性增强轮（外部建议 5+4 条评估后的落地：四件「有实测地基」的今天做，五件「等样本」的记入路线）：
+
+- **⑧ 驱动主机侧单测范式**（已完成）：新建 references/host-driver-testing.md——三模式选型表（合成激励+双路径互证 / 链接期弱符号注入 / 寄存器映射注入【未实测声明】）；attitude 7 用例矩阵（含 2 个白盒机制用例：ki=0 稳态=asin(bias/kp)、ki>0 积分项=负零偏）；shell 弱符号覆盖（g_cap 捕获缓冲+CHECK_STR）；LCG 确定性噪声；9 条加测检查单。落笔前本地实测双绿（19+29 断言 PASS）。
+- **⑤ GCC/CMake 工具链模板**（进行中）：把 CI build.sh 的 arm-gcc 编译能力变成用户资产（toolchain.cmake + .ld 骨架 + 启动文件密度选择表）。
+- **⑥ 内存布局/链接指南**（待做）：聚合坑 57/64/67 + OV-Watch IAP + heater 磨损均衡成体系一篇；CCM 不可 DMA 标注「ST 手册结论，本机未实测」。
+- **④ LL 决策文档**（待做）：何时值得切 LL + HAL→LL 混用规则 + 「配方未实测」声明；LL/HAL 代码体积对比用本地 arm-gcc -c 实测出真数字（编译级实测，运行未上板）。
+- **等样本清单**（进 ROADMAP 持久跟踪，触发条件=实测样本出现）：LwIP/以太网轨（Nucleo-F429ZI 或 F107 最便宜）；G0/G4/L4/H7 最小上板基准（G071 Nucleo ~¥35）；H7 双核（HSEM/固件分区）；RTT/EventRecorder（需 J-Link）；STM32WL LoRa。
+
 ## v0.14.1（2026-12-09）
 
 外部审计修复轮（Codex 深度审计 embed-skill-audit.md：validator 8 缺陷 V1~V8 + 结构 S1~S6）：

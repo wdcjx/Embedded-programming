@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.14.1
+version: 0.14.2
 description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
 ---
 
@@ -127,6 +127,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 | `references/damiao-motor-can-f4-spl.md` | **达妙电机/ESP-NOW 桥/网口模块/OpenOCD 首见**：MIT 协议+CAN 诊断十连+零违规工程 |
 | `references/bms-bq769x0-hal.md` | **BMS/AFE 首见**：BQ769x0 驱动+依赖注入三通道+36 用例测试+双模式入口 |
 | `references/portable-lib-design.md` | **写可复用单文件库时读**：事件回调/位域压缩/锁外回调/mock 单测（MultiButton 全解） |
+| `references/host-driver-testing.md` | **给自写驱动加单测时读**：合成激励+双路径互证/弱符号注入/寄存器 mock（含未实测声明） |
 | `references/hub75d-wifi-clock-hal.md` | **HUB75D 点阵/ESP8266 校时/双分区 OTA 时读**：DMA-ODR 显示/AT 表驱动/两阶段 magic/jump 八步 |
 | `references/ws2812-weather-clock-spl.md` | **WS2812 灯环时钟/双芯片私有协议/Arduino ESP 侧时读**：nop 位拆驱动/HSV 显示/协议表教训 |
 | `references/smart-agri-aliyun-mqtt-hal.md` | **阿里云 IoT/ESP-AT MQTT/coreJSON/继电器执行器时读**：MQTTPUB 转义/零拷贝解析/时间片 |

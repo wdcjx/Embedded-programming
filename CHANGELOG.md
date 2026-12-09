@@ -1,5 +1,12 @@
 # CHANGELOG — embed 技能
 
+## v0.14.2（2026-12-09）
+
+结构性增强轮（四篇新文档，全部基于既有实测资产产品化，零新领域）：
+
+- 新建 `references/host-driver-testing.md`：驱动主机侧单测范式——把 CI 里每天真跑的两套模式（attitude 19 断言 / shell 29 断言）写成可套用的方法论：合成激励+双路径互证（激励闭式与被测算法零代码共享，防自己证自己）、链接期弱符号注入（被测 .c 零改动捕获输出）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态 = asin(bias/kp)）、寄存器映射注入声明未实测。
+- 后续三篇见对应 commit（gcc-cmake-toolchain / memory-layout-linker / ll-driver-decision）。
+
 ## v0.14.1（2026-12-09）
 
 外部审计修复轮（Codex 深度审计报告 8 个 validator 缺陷 + 6 项结构问题）：
