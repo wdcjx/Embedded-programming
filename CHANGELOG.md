@@ -1,5 +1,13 @@
 # CHANGELOG — embed 技能
 
+## v0.15.0（2026-12-10）
+
+**结构对齐轮（外部审计：embed 资源表内联，与 easyesp 结构不一致）**：SKILL.md 资源表 52 行 / 5,146 字符 = 全文 41%，easyesp 已于 v1.4.0 拆到 `references/index.md`。照搬同一模式：
+
+- 新建 `references/index.md`：52 篇领域文档「何时读」全量索引（表体原样迁移，零改写）；SKILL.md 资源段改为粗路由说明（动手前查 index.md；F4/ISR/坑清单三条硬路由保留）+ 保留模板/脚本/样例 7 行。
+- 效果：SKILL.md 20.3KB → 13.9KB（-31%），每次会话固定负载同步下降；两个 skill 维护口径统一（新增文档=改 index.md 一行）。
+- CI 同步：`references <-> 资源索引` 双向一致改为扫 `SKILL.md + index.md` 合集，新增检查「index.md 存在且被 SKILL.md 引用」；index.md 自身不要求登记。README 文件树加 index.md 行、三层防线措辞同步。
+
 ## v0.14.5（2026-12-10）
 
 **validator P0 修复（外部对照实验报告，lexer 顺序 bug V9）**：`neutralize()` 字符串正则排在字符字面量**之前**——`char c = '"';` 中的引号先被字符串正则拿去与后续 `printf("x")` 的开引号配对成假字符串，把中间的违规代码整体抹白（对照组 2V 正确检出，咬合组假 PASS 0V，连 R11 警告都吞）。easyesp 已修同源，embed 此前修了宏表/#if 0/__attribute__ 唯独漏了这两行顺序。

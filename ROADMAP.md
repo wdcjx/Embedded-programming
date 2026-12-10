@@ -2,6 +2,11 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.15.0（2026-12-10）
+
+结构对齐轮（外部审计：资源表内联与 easyesp 不一致）：SKILL.md 资源表 52 行/5,146 字符=全文 41% → 照搬 easyesp v1.4.0 模式迁出到 `references/index.md`（表体原样零改写）。SKILL.md 20.3KB→13.9KB（-31%），资源段只留粗路由（动手前查 index.md；F4/ISR/坑清单三条硬路由）+模板/脚本/样例 7 行。CI `references<->索引` 改扫 SKILL+index 合集并新增「index.md 被引用」检查，篇数口径排除索引自身；README 文件树+三层防线措辞同步。两 skill 维护口径统一：新增文档=index.md 加一行。
+
+
 ## v0.14.5（2026-12-10）
 
 validator P0 修复（lexer 顺序 bug，外部对照实验实锤）：neutralize() 字符串正则原排在字符字面量之前，`char c = '"';` 的引号被拿去与后续 printf("x") 开引号配对成假字符串，中间违规整体抹白（对照组 2V、咬合组假 PASS 0V）。修法=对调两行+字符字面量收紧（不跨行+限长 1~4 内容字符）；新基线样本 char_lit_trap.c 钉进 CI（FAIL 2V1W）+对照组样本存档；反向用例（字符串撇号/`\x27` 转义）无副作用；validator 1.2.1；六样本+20 规则单测全 PASS。easyesp 同源已修，embed 补齐。

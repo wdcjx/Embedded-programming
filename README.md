@@ -121,7 +121,7 @@
 | 层 | 机制 | 管什么 | 强度 |
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行 | 硬性，不依赖模型状态 |
-| ② 知识层 | 52 篇 references 按需注入（资源表=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
+| ② 知识层 | 52 篇 references 按需注入（index.md 资源索引=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
 | ③ 客观层 | validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（13 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
@@ -245,7 +245,8 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── spl-peripheral-checklist.md   # 外设初始化顺序清单（纪律）
   ├── isr-and-concurrency-rules.md  # ISR/并发/volatile/临界区规则（纪律）
   ├── low-power-stop-l0-hal.md      # 低功耗 STOP 电池节点（L0）：事件位图/进出七步/LPTIM 双时钟/电源门控/µA 测量（读码样本）
-  └── known-pitfalls.md             # 已知坑清单（纪律）
+  ├── known-pitfalls.md             # 已知坑清单（纪律）
+  └── index.md                      # 资源全量索引（何时读，v0.15.0 由 SKILL.md 迁出）
 ├── templates/
 │   ├── main.c                        # 裸机 SPL 工程骨架模板
 │   ├── main_rtos_spl.c               # SPL+FreeRTOS 任务工程骨架模板
