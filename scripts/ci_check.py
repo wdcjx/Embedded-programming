@@ -17,8 +17,10 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
      报引脚冲突；干净组必须 PASS——防聚合规则漂移）
   7. CONTRIBUTING.md 坑计数若硬编码必须 == 实际（历史两次漂移 48->73->109）
   8. 坑域速查表零孤儿：每个坑号至少挂在一个域行上（症状定位不漏坑）
+  9. tests/evals.json 契约：id 唯一 / 类别固定四类 / 引用文档全部存在（防 evals 自身腐烂）
 """
 import glob
+import io
 import os
 import re
 import subprocess
@@ -190,6 +192,36 @@ m_total = re.search(r'规则级单测: (\d+)/(\d+) 通过', r.stdout)
 total = int(m_total.group(2)) if m_total else 0
 check(f"规则级单测: run_rule_tests {total} 条 ({n_pass}/{total})",
       r.returncode == 0 and n_pass == total, detail)
+
+# ---- tests/evals.json 契约（v0.15.1）：id 唯一 / 类别固定 / 引用文档存在 ----
+import json
+evals_path = os.path.join(ROOT, 'tests', 'evals.json')
+if os.path.exists(evals_path):
+    try:
+        ev = json.load(io.open(evals_path, encoding='utf-8'))
+        cases = ev.get('cases', [])
+        ids = [c.get('id') for c in cases]
+        CATS = {'generation', 'discipline', 'symptom', 'danger'}
+        bad_cat = sorted({c.get('category') for c in cases} - CATS)
+        bad_mode = sorted({str(c.get('mode')) for c in cases} - {'quick', 'discipline', 'debug'})
+        refs_dir = os.path.join(ROOT, 'references')
+        missing_refs = sorted({r for c in cases for r in c.get('references', [])
+                               if not os.path.exists(os.path.join(refs_dir, r))})
+        empty_b = [c.get('id') for c in cases
+                   if not c.get('required_behaviors') or not c.get('forbidden_behaviors')]
+        check(f'evals.json: {len(cases)} 条用例，id 唯一', len(ids) == len(set(ids)) and len(ids) > 0)
+        check('evals.json: 类别属固定四类（generation/discipline/symptom/danger）', not bad_cat,
+              f'越界: {bad_cat}' if bad_cat else '')
+        check('evals.json: mode 属 quick/discipline/debug', not bad_mode,
+              f'越界: {bad_mode}' if bad_mode else '')
+        check('evals.json: 引用的 references 文档全部存在', not missing_refs,
+              f'缺失: {missing_refs}' if missing_refs else '')
+        check('evals.json: 每条用例 required/forbidden 均非空', not empty_b,
+              f'空行为: {empty_b}' if empty_b else '')
+    except (ValueError, KeyError, TypeError) as e:
+        check('evals.json 可解析', False, repr(e))
+else:
+    check('evals.json 存在', False, 'tests/evals.json 缺失')
 
 print()
 if failures:

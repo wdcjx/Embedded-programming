@@ -55,6 +55,7 @@
 | `references/attitude-estimation-whitebox.md` | **IMU 姿态角/四元数/欧拉角/DMP/Madgwick/Mahony 时读**：传感器模型/约定陷阱/合成激励单测 |
 | `references/ble-wb55-gatt-hal.md` | **生成 STM32WB 双核 BLE 时读**：TL 三泵/IPCC/MB_MEM 专段/GATT 三步范式/扩展 ATT 分段 |
 | `references/low-power-stop-l0-hal.md` | 生成电池节点/STOP 睡眠代码时读：事件位图/进出七步/LPTIM 双时钟/门控/测功耗 |
+| `references/hardware-safety.md` | **首次上电 / 烧录·擦除·选项字节（RDP）/ 使能电机·加热前读**：上电检查表、执行器安全门、不可逆动作授权、砖机恢复、交付安全声明 |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |

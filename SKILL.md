@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.15.0
+version: 0.15.1
 description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT 实时日志、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
 ---
 
@@ -38,6 +38,19 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
    宿主无 Python 时的降级路径：跳过 validator，人工逐条核对上方硬约束与本任务触及的 known-pitfalls 条目，并在交付声明中注明「静态检查未运行」。
 5. **（纪律模式）坑位申报**：触及 [references/known-pitfalls.md](references/known-pitfalls.md) 任何条目时，交付说明中显式指出涉及哪几条、代码如何规避。
 6. **（纪律模式）完整交付物**：代码 + 共享变量清单表（变量/谁写/谁读/保护方式）+ 看门狗喂狗点说明 + Flash/RAM 估算（Code+RO+RW≈Flash，RW+ZI≈RAM，见 [assets/spl-project-template.md](assets/spl-project-template.md)）。
+
+7. **交付契约（每次交付末尾的分项报告，两种模式都要）**：逐项如实填写，不确定的写「未做」，**不得把「代码写完」表述为「已验证」**：
+   ```text
+   交付契约
+   - 改了什么：<文件/函数清单；新增 or 修改>
+   - 跑过什么：<validator V/W 数；编译：未编译 | arm-gcc 通过 | Keil 通过；单元测试：无 | 结果>
+   - 是否接过硬件：否 | 是（<板名/探针/测了什么>）
+   - 物理检查：未执行 | <限流值/电流/波形等实测值>
+   - 涉及坑位：<编号列表 or 无>
+   - 剩余风险：<需要用户上板确认的点>
+   ```
+
+   **安全硬规则（任何模式都不可协商）**：烧录/擦除/改选项字节（含解除读保护 RDP）/使能电机·加热等执行器之前，先读 [references/hardware-safety.md](references/hardware-safety.md)，列出「要执行的命令 + 影响 + 回退路径」等用户确认；执行器上电默认断电/失能；RDP level 2 不可逆，必须向用户提问而不是替用户决定；没接过硬件就在「物理检查」写「未执行」。
 
 ## 硬约束（纪律模式不可协商；快速模式强烈建议）
 
@@ -91,12 +104,17 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 - [ ] 用了看门狗：喂狗点在主循环稳定路径且有注释
 - [ ] （纪律模式）validate_generated.py 已跑且 VIOLATION=0，WARNING 已逐条解释
 - [ ] 已声明"未经编译验证"并给出验证方式
+- [ ] 交付契约六项已逐项如实填写（未做写「未做」）
+- [ ] 执行器上电默认断电/失能；擦除/选项字节/使能前已获用户确认
+- [ ] 没接过硬件：未声称任何「已上板验证」
 
 ## 资源（领域文档全量索引已迁出）
 
 `references/` 的 52 篇领域文档（SPL/HAL API 与配方、RTOS 集成、F1/F4/L0/WB 家族、电机/显示/联网/低功耗/IAP 等工程沉淀、
 坑清单与症状速查）按「何时读」细索引放在 [references/index.md](references/index.md)——**动手前按任务查该表并打开命中的文档**；
 F4 先读 `f4-family-notes.md`，写 ISR 前读 `isr-and-concurrency-rules.md`，交付前查 `known-pitfalls.md` 域速查。
+**安全硬规则**：烧录/擦除/选项字节/执行器使能前读 `references/hardware-safety.md`（见工作流程第 7 步交付契约）。
+
 模板/脚本/样例仍在下表：
 
 | 文件 | 何时读 |

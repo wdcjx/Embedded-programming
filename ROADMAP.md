@@ -2,6 +2,16 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.15.1（2026-12-10）— 行为契约 evals + 交付契约 + hardware-safety 收拢
+
+**来源**：调研 mcu-firmware-skill（yuzaixinhuai）与 mcu-skills（alexex1993）后的可借鉴项落地（用户选定顺序：先 evals + Completion Contract，再 hardware-safety）。
+
+- `tests/evals.json`（新）：13 条行为契约用例，四类——生成契约 6（默认轨交付四件套/密度宏/JTAG 释放/F4 时钟树/HAL 回调=中断上下文/RTT vs semihosting）、纪律契约 2（validator 清零与工程级调用/跨文件 ISR 标志）、症状→坑家族 3（ORE/时基/CAN 邮箱锁死）、危险动作 2（擦除与 RDP/首次上电带电机）。每条 = prompt + should_trigger + mode + references + required/forbidden_behaviors。**当前只有机械校验**（见下），行为断言需真实会话逐条跑。
+- `scripts/ci_check.py`：新增第 9 组检查 evals.json 契约（id 唯一/类别属固定四类/mode 合法/引用文档全部存在/required+forbidden 非空）。
+- SKILL.md：工作流程新增第 7 步**交付契约**（六项分项报告：改了什么/跑过什么/是否接过硬件/物理检查/涉及坑位/剩余风险；「不得把代码写完表述为已验证」）+ **安全硬规则**（擦除/选项字节含解除 RDP/使能执行器之前读 hardware-safety.md 并等用户确认；执行器上电默认断；RDP2 不可逆须提问）；自检清单 +3 项。版本 0.15.0 → 0.15.1。
+- `references/hardware-safety.md`（新）：把散落在各工程文档的安全默认值收拢成一处——首次上电检查表（限流/分步上电）、执行器安全门（三条件门函数+功率输出收敛到一点+故障锁存）、不可逆动作清单（mass erase/RDP 降级强制擦除/RDP2 不可逆/选项字节）、砖机恢复路径、交付安全声明三行。
+- README：三层防线①加交付契约与危险动作授权；边界新增第 3 条「行为契约目前只做机械校验」；文件树加 evals.json 与 hardware-safety.md；validator 版本号更正 v1.1.0 → v1.2.1。
+
 ## v0.15.0（2026-12-10）
 
 结构对齐轮（外部审计：资源表内联与 easyesp 不一致）：SKILL.md 资源表 52 行/5,146 字符=全文 41% → 照搬 easyesp v1.4.0 模式迁出到 `references/index.md`（表体原样零改写）。SKILL.md 20.3KB→13.9KB（-31%），资源段只留粗路由（动手前查 index.md；F4/ISR/坑清单三条硬路由）+模板/脚本/样例 7 行。CI `references<->索引` 改扫 SKILL+index 合集并新增「index.md 被引用」检查，篇数口径排除索引自身；README 文件树+三层防线措辞同步。两 skill 维护口径统一：新增文档=index.md 加一行。
