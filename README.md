@@ -112,7 +112,7 @@
 | **达妙电机与伺服执行器** | 推板机器人控制固件（F407ZET6 SPL+FreeRTOS，**首个 validator 零违规工程**）：达妙 DM 电机 MIT 协议全解（8B 位域帧 p16/v12/Kp12/Kd12/t12+float↔uint 线性映射+使能 0xFC/失能 0xFD/设零 0xFE+反馈状态码）、使能重试（上电 1~2s 启动窗口帧全丢）、多圈累计位置（±P_MAX 回绕补偿）、ID 扫描双模式（CAN ACK≠认帧）、PI 力矩前馈实测数据、CAN 诊断十连命令（CANERR/LOOPTEST 内部回环/CANSCOPE DWT 示波器/STB 五态扫描——"每条命令只切一刀"方法论）、NART 邮箱锁死与 CAN_Prescaler 语义两颗实战金坑、ESP-NOW 无线串口桥、CH9121 网口模块 TCP 流切包+单读者设计、OpenOCD 命令行烧录（Keil 5.20 驱动认不出新 DAPLink 的解法+ASCII 路径规矩） | ✅ 推板机器人实测（v0.10.7，达妙/ESP-NOW/网口模块/OpenOCD 首见） |
 | **电池管理系统（BMS）** | PackLink-BMS（F103C8T6+BQ76940 9 串，HAL+FreeRTOS，**首个 BMS/AFE 样本+首个带单元测试工程**）：BQ769x0 驱动全解（9S 逻辑→VC 通道索引表/GAIN+OFFSET 每次采样重读抗漂移/OV-UV trip 逆换算/SYS_STAT 映射/均衡寄存器 idx÷5 选位/wake 时序）、依赖注入三通道（运行时 bind/ops 虚表/__weak 存储钩子→业务零 HAL 依赖）、软件保护回差策略+手动 MOS 与保护优先级（开 MOS 必清锁存）、SOC 双路径（OCV 七点重锚+安时积分）、通信三协议共享命令处理器（RS485 ASCII/50B 工具帧/CAN 0x01~07+0x101 ACK）、BQRAW 诊断事务=volatile 标志+跳拍软互斥、36 用例 fail-fast 手写 runner+fake 后端注入、裸机/RTOS 双模式同一套业务 | ✅ BMS 工程实测（v0.10.8，BQ769x0/单元测试首见） |
 | **主机侧单测** | `templates/attitude_mahony.c/h` 与 `templates/shell.c/h` 的配套主机单测范式（`host-driver-testing.md`）：合成激励+双路径互证（激励闭式与滤波器内部公式零共享，19 断言理论值精确命中）、链接期弱符号注入（被测代码零改动的输出捕获，29 断言）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态=asin(bias/kp)）、寄存器映射 mock（声明未实测）——CI host-test 每天真跑 | ✅ 双绿（19+29 断言） |
-| **工程纪律与静态检查** | `validate_generated.py` v1.2.1（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识 | ✅ 四道 CI 防线：13 项静态回归 + arm-gcc 真实编译模板 |
+| **工程纪律与静态检查** | `validate_generated.py` v1.2.1（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识；`detect_mcu_project.py` 工程结构识别（Keil/IAR/CubeMX/CMake/PlatformIO/GCC 链接脚本 → 芯片/库/RTOS/HSE/主频/链接区/VTOR/密度宏，每项附证据并列出矛盾）；`check_eval_answer.py` 行为契约答复的信号核对 | ✅ 四道 CI 防线：31 项静态回归 + arm-gcc 真实编译模板 |
 
 ## 纪律是怎么保证的：三层防线
 
@@ -122,13 +122,13 @@
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行；**每次交付末尾的分项交付契约**（改了什么/跑过什么/是否接过硬件/物理检查/坑位/剩余风险——没接过硬件必须写「未执行」）；危险动作（擦除/选项字节/使能执行器）先授权 | 硬性，不依赖模型状态 |
 | ② 知识层 | 53 篇 references 按需注入（index.md 资源索引=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
-| ③ 客观层 | validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（13 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
+| ③ 客观层 | 改既有工程先跑 `detect_mcu_project.py`，从工程文件取事实（芯片/库/时钟/链接区），不靠模型目测；validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（31 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
 
 1. **跨文件一致性曾是最大盲区**——A 文件用 PB3、B 文件又配 PB3 这类引脚冲突（坑 76 即此案例）。v0.11.1 起已有机器解法：交付的每个 .c 头部带机器可读 EMBED MANIFEST 块（声明本文件占用的引脚/向量），validator 聚合所有块自动查跨文件冲突；存量无块工程仍是弱项，靠自检清单的全工程引脚表对照。
 2. **validator 查纪律，不查逻辑**——PID 方向、状态机转移、协议字段这类业务正确性它不管，靠模型+你的实测。
-3. **行为契约（tests/evals.json）目前只做机械校验**——CI 查的是用例自身不腐烂（id 唯一/引用文档存在/类别合法）；「模型面对这些 prompt 是否真的做出必做行为」需要真实会话逐条跑，尚未自动化。
+3. **行为契约的自动化只到「信号」一级**——`tests/evals.json` 13 条用例各带必做信号；CI 查用例自身不腐烂、检查器自测；`scripts/check_eval_answer.py` 可对一份真实答复做信号核对（全部命中 ≠ 语义正确）。v0.16.0 做过一轮**无上下文冷测试**（子代理只拿到技能目录，直接跑用例 prompt）：13 条里跑了 8 条，7 条信号全中；「printf 不占 UART」那条起初**没触发技能**（description 缺调试日志触发词），补上后复测通过；F4 时钟树 + USB + SDIO 一条第三次才跑完（约 49 分钟），信号 7/8，人工通读仍查出一处手算错的寄存器常量——信号全中不等于没有错。语义是否正确仍然靠人读答复。
 4. **超长一次性生成会衰减**——上千行的细节纪律（U 后缀、volatile 逐一核查）随长度松弛，这是所有模型的物理规律。
 
 因此**长代码的正确用法是分模块迭代**，而不是"一次写完 2000 行然后祈祷"：
@@ -264,7 +264,9 @@ embed/                                # 单一技能：快速生成 + 工程纪�
 │   └── blink_uart_demo/main.c         # bring-up 试例：点灯 + 串口打印版本/编译时间/运行时长
 ├── scripts/
 │   ├── validate_generated.py         # 静态纪律检查（VIOLATION 必须清零，含 RTOS/HAL 规则与 MANIFEST 聚合）
-│   └── ci_check.py                   # CI 回归：样本基线 + 聚合基线 + evals 契约 + 仓库一致性
+│   ├── detect_mcu_project.py          # 现成工程结构识别（只读：芯片/库/RTOS/时钟/链接区/密度宏 + 一条 validator 命令）
+│   ├── check_eval_answer.py           # 行为契约答复的信号核对（辅助人工判读，不是语义判定）
+│   └── ci_check.py                   # CI 回归：样本基线 + 聚合基线 + evals 契约 + 检测器冒烟 + 仓库一致性
 └── tests/
     ├── bad_sample.c                  # 裸机违规自测样本
     ├── bad_sample_rtos.c             # RTOS 违规自测样本
@@ -273,7 +275,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
     ├── manifest_ok/                  # 聚合样本：引脚/向量无交集，--dir 应 PASS
     ├── rule_snippets/                # 规则级单测：15 条规则每条一个最小触发文件
     ├── run_rule_tests.py             # 规则级单测 runner（断言规则 ID，防规则静默失效）
-    ├── evals.json                    # 行为契约用例（13 条：prompt + 期望路由 + 必做/禁做行为）
+    ├── evals.json                    # 行为契约用例（13 条：prompt + 期望路由 + 必做/禁做行为 + 答复信号）
     ├── shell/                        # 最小 Shell 主机单测（gcc 29 断言：行编辑/分词/溢出恢复）
     ├── attitude/                     # 姿态滤波合成激励单测（19 断言：收敛/零偏吸收/门限）
     ├── compile/                      # arm-gcc 真实编译 CI（SPL V3.6.0+FreeRTOS 10.5.1 锁 SHA，-c 编译模板与示例）
@@ -322,6 +324,12 @@ cross-file pin conflicts and duplicate interrupt vectors).
   (clock-enable order, volatile/ISR discipline, blocking-in-ISR,
   busy-wait timeouts, NVIC grouping, vector names, HAL callbacks,
   RTOS API misuse). Code ships only when **VIOLATION count is zero**
+- `scripts/detect_mcu_project.py` — read-only detector for an existing project
+  directory: MCU / library (SPL/HAL/LL) / RTOS / toolchain / HSE & SYSCLK
+  (each with its evidence) / flash & RAM regions / VTOR offset / density
+  macro, read from Keil, IAR, CubeMX, CMake, PlatformIO and GCC linker
+  files; contradictory evidence is listed, and one validator command that
+  covers the application sources is printed
 - `references/known-pitfalls.md` — **114 field-tested pitfalls**, each
   with symptom / root cause / fix, harvested from 20+ real open-source
   and user projects (quadcopter, balance car, FOC motor, smartwatch,
@@ -332,7 +340,8 @@ cross-file pin conflicts and duplicate interrupt vectors).
   known blind spots (business logic) are documented honestly, and the
   recommended workflow is iterative module-by-module generation (each
   round ships with validator output)
-- Four CI gates on every push: the checker baseline (13 static checks),
+- Four CI gates on every push: the checker baseline (31 static checks,
+  including a detector smoke test and the eval answer-signal checker),
   rule-level unit tests (one minimal trigger file per rule), aggregate
   manifest cases, and a **real arm-none-eabi-gcc compile** of the shipped
   templates and examples against pinned SPL V3.6.0 + FreeRTOS 10.5.1

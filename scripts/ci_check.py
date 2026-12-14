@@ -17,7 +17,10 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
      报引脚冲突；干净组必须 PASS——防聚合规则漂移）
   7. CONTRIBUTING.md 坑计数若硬编码必须 == 实际（历史两次漂移 48->73->109）
   8. 坑域速查表零孤儿：每个坑号至少挂在一个域行上（症状定位不漏坑）
-  9. tests/evals.json 契约：id 唯一 / 类别固定四类 / 引用文档全部存在（防 evals 自身腐烂）
+  9. tests/evals.json 契约：id 唯一 / 类别固定四类 / 引用文档全部存在 / answer_signals 非空
+ 10. 答复信号检查器自测（scripts/check_eval_answer.py --self-test）
+ 11. 工程结构检测器冒烟（scripts/detect_mcu_project.py 跑 examples/blink_uart_demo）
+ 12. 防陈旧数字：SKILL.md 不硬编码 references 篇数；README「N 项静态回归」== 本次检查项总数
 """
 import glob
 import io
@@ -43,9 +46,11 @@ BASELINE = [
 ]
 
 failures = []
+checks_done = [0]
 
 
 def check(name, ok, detail=''):
+    checks_done[0] += 1
     print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ''))
     if not ok:
         failures.append(name)
@@ -218,10 +223,46 @@ if os.path.exists(evals_path):
               f'缺失: {missing_refs}' if missing_refs else '')
         check('evals.json: 每条用例 required/forbidden 均非空', not empty_b,
               f'空行为: {empty_b}' if empty_b else '')
+        bad_sig = [c.get('id') for c in cases
+                   if not (isinstance(c.get('answer_signals'), list) and c['answer_signals']
+                           and all(isinstance(s, str) and s.strip() for s in c['answer_signals']))]
+        check('evals.json: 每条用例 answer_signals 非空（答复信号检查用）', not bad_sig,
+              f'缺信号: {bad_sig}' if bad_sig else '')
     except (ValueError, KeyError, TypeError) as e:
         check('evals.json 可解析', False, repr(e))
 else:
     check('evals.json 存在', False, 'tests/evals.json 缺失')
+
+
+def run_out(args):
+    return subprocess.run(args, capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+# ---- 10. 答复信号检查器自测 ----
+r_sig = run_out([sys.executable, os.path.join(ROOT, 'scripts', 'check_eval_answer.py'), '--self-test'])
+check('答复信号检查器: check_eval_answer.py --self-test', r_sig.returncode == 0,
+      (r_sig.stdout.strip().splitlines() or [r_sig.stderr.strip()])[-1][:160] if r_sig.returncode else '')
+
+# ---- 11. 工程结构检测器冒烟：仓库自带的单文件样例必须被认成 SPL / F1，并给出 validator 命令 ----
+r_det = run_out([sys.executable, os.path.join(ROOT, 'scripts', 'detect_mcu_project.py'),
+                 os.path.join(ROOT, 'examples', 'blink_uart_demo'), '--json'])
+try:
+    det = json.loads(r_det.stdout)
+except ValueError:
+    det = None
+det_ok = (r_det.returncode == 0 and isinstance(det, dict) and det.get('framework') == 'spl'
+          and det.get('family') == 'F1' and '--dir' in (det.get('validator_cmd') or ''))
+check('检测器: examples/blink_uart_demo -> exit 0 / JSON / framework=spl / family=F1 / validator_cmd 含 --dir',
+      det_ok, (r_det.stderr.strip().splitlines() or ['JSON 或字段不符'])[-1][:160] if not det_ok else '')
+
+# ---- 12. 防陈旧数字 ----
+m_hard = re.search(r'references/` 的 \d+ 篇', skill_txt)
+check('SKILL.md 不硬编码 references 篇数（篇数只在 README 声明并由 CI 校验）', m_hard is None,
+      f'发现: {m_hard.group(0)}' if m_hard else '')
+declared = {int(a or b) for a, b in re.findall(r'(\d+)\s*项静态回归|\((\d+) static checks\)', rdme)}
+actual_items = checks_done[0] + 1          # 含本项自身
+check(f'README 回归项数声明 == 本次检查项总数 {actual_items}', declared == {actual_items},
+      f'README 声明 {sorted(declared)} vs 实际 {actual_items}' if declared != {actual_items} else '')
 
 print()
 if failures:

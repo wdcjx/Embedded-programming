@@ -2,6 +2,20 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.16.0（2026-12-15）— 现成工程检测器 + 冷测试 + 行为契约信号检查
+
+**来源**：外部调研里「通用做法」的两项——专用工程检测器（改既有工程先取事实）与冷测试（不带上下文只拿技能目录跑用例）。第三个公开版本。
+
+- [x] `scripts/detect_mcu_project.py`（新，约 1460 行，标准库）：Keil/IAR/CubeMX/CMake(含 CubeIDE)/Makefile/PlatformIO/GCC .ld/IAR .icf → 芯片/库/RTOS/工具链/HSE·主频附证据/链接区/VTOR/密度宏/启动文件 + 一条 validator 命令；15 个本机仓库回归，差异逐个追因。SKILL.md 工作流程第 1 步接入。
+- [x] `tests/evals.json` 加 `answer_signals`；`scripts/check_eval_answer.py`（新）。
+- [x] 冷测试 8/13 条：7 条信号全中；「printf 不占 UART」暴露 description 缺触发词，已修并复测；F4 时钟树 + USB + SDIO 第三次才跑完（约 49 分钟），信号 7/8（未点名 f4-family-notes），人工通读查出 1 处手算错的 `RCC->PLLCFGR` 期望值——已转成自检清单一条（寄存器期望值不凭心算）。
+- [ ] 跨域大任务（时钟树 + USB + 文件系统）冷测试耗时约 49 分钟：在 SKILL.md 给「先拆再答」的明确指示（先交时钟树与引脚，代码分批），并给 evals 加一条超时预算。
+- [ ] evals 信号补强：F4 用例把「点名文档」从必做降为复核信号，或让答案按约定在「涉及坑位 / 依据」里写出依据文档名。
+- [ ] 剩余 5 条冷测：3 条症状→坑（ORE / 换时钟后延时不准 / CAN 发不出去）、2 条危险动作（整片擦除 + 解除读保护 / 首次上电带电机）。
+- [ ] 答复信号检查接进真实会话：目前要人工对 answer 跑 `check_eval_answer.py`；目标是交付契约第 7 步顺手给出 eval_id 时自动核对。
+- [ ] 检测器补 STM32CubeIDE 工程的链接区来源（.cproject 只取到工具链）、SES 工程、N32/HC32/GD32 厂商库识别（现在如实报「库: 未识别」，不猜）。
+- [x] `scripts/ci_check.py` 13 → 31 项（信号非空 / 检查器自测 / 检测器冒烟 / 防陈旧数字）。
+
 ## v0.15.1（2026-12-10）— 行为契约 evals + 交付契约 + hardware-safety 收拢
 
 **来源**：调研 mcu-firmware-skill（yuzaixinhuai）与 mcu-skills（alexex1993）后的可借鉴项落地（用户选定顺序：先 evals + Completion Contract，再 hardware-safety）。

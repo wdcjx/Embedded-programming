@@ -1,5 +1,23 @@
 # CHANGELOG — embed 技能
 
+## v0.16.0（2026-12-15）
+
+**现成工程检测器 + 行为契约推进到「答复信号可机检」**：
+
+- 新增 `scripts/detect_mcu_project.py`（只读，不编译不执行工程代码）：给一个现成工程目录，输出芯片型号/家族/Flash 容量、密度宏与器件宏、启动文件、库框架（SPL/HAL/LL；只有 main.c 的工程按 API 调用名兜底）、RTOS（FreeRTOS/RT-Thread/Zephyr/ThreadX/CMSIS-RTOS/RTX/LiteOS）、工具链、HSE 与主频（每项附证据来源）、Flash/RAM 链接区、VTOR 偏移（非零 = IAP 从机，坑 64）、工程 Define、引脚（仅 .ioc），以及一条一次传齐应用源文件的 validator 命令。识别 Keil .uvprojx/.uvproj、IAR .ewp/.eww、STM32CubeMX .ioc、CMake（含 STM32CubeIDE .cproject）、CubeMX Makefile、platformio.ini、GCC .ld、IAR .icf；互相矛盾的证据分 error/warning 列出（退出码 0 无冲突 / 1 有冲突 / 2 用法错误）；探测不到的项如实为 null，不猜。
+  - 回归：本机 15 个仓库的现成工程全量跑过；与此前逐工程人工读码的结论对照，不一致处逐个追因——CubeMX 模板默认主频与代码实际主频并列输出、vendor 器件头里的 HSE 分支、启动文件归属、多工程目录按文件归属切分、Zephyr/ThreadX 识别。
+  - SKILL.md 工作流程第 1 步：改造既有工程先跑检测器取事实，不靠模型目测；自检清单同步。
+- 行为契约：`tests/evals.json` 每条用例补 `answer_signals`（必做信号的任一命中写法）；新增 `scripts/check_eval_answer.py`（单条 / 目录批量 / `--self-test`）。信号全中 ≠ 语义正确，语义仍靠人读。
+- **无上下文冷测试**（子代理只拿到技能目录与用例 prompt）：13 条跑了 8 条。
+  - 7 条答复信号全中：默认轨交付四件套、密度宏、JTAG 释放、HAL 回调 = 中断上下文、validator 清零与工程级调用、跨文件 ISR 标志（正确指出单文件 validator 查不出，坑 110）、RTT vs semihosting。其中 JTAG 释放、HAL 回调、跨文件 ISR 标志三条人工通读过，结论与信号一致；其余只做了信号核对。
+  - 冷测试直接暴露一个真问题：「调试时想看 printf 又不想占用 UART」**没有触发技能**——description 里没有调试日志触发词，答复没提 RTT 的 RAM 成本与坑 113，也没走交付契约。已补触发词（RTT/SWO/semihosting 调试日志与 printf 重定向；给出 STM32 现成工程要求梳理）并复测，信号 7/7。
+  - F4 时钟树（F407VET6 + USB + SDIO）一条：前两次冷测试未在时限内产出答复，第三次用时约 49 分钟完成——时钟树（168 MHz / PLLQ 48 MHz / APB 42·84 / 5 等待周期）、SDIO 400 kHz 识别→24 MHz、DMA2 Stream3/6 外设流控、VBUS 感测处理全对，validator 结果如实分两档报告（全工程 9 文件 4 条句柄类 R3、自写 6 文件 0V）；但人工通读发现**一处错**：上板核对步骤里的 `RCC->PLLCFGR` 期望值写成 `0x07405408`，按位拼应为 `0x06405407`（信号检查查不出这类错）。据此在自检清单加一条：寄存器期望值 / 位域常量用脚本或按位拼式算出，不凭心算。
+  - 未冷测：3 条症状→坑、2 条危险动作。
+- `scripts/ci_check.py` 13 → 31 项：新增 evals 信号非空、答复检查器自测、检测器冒烟（`examples/blink_uart_demo` 须识别为 SPL/F1 且 validator 命令含 `--dir`）、防陈旧数字（SKILL.md 不再硬编码 references 篇数；README 的回归项数声明必须等于本次实际检查项总数）。
+- README：三层防线 ③ 加检测器；能力表、文件树、中英文同步；边界第 3 条按冷测试结果改写。
+- SKILL.md：自检清单 +2（改造既有工程先跑检测器；寄存器期望值不凭心算）；description 补调试日志触发词与「给出 STM32 现成工程要求梳理」；资源段不再硬编码 references 篇数。
+- 版本 0.15.1 → 0.16.0。
+
 ## v0.15.1（2026-12-10）
 
 **行为契约与硬件安全轮（借鉴 mcu-firmware-skill / mcu-skills）**：

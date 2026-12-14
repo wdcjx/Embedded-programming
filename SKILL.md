@@ -1,7 +1,7 @@
 ---
 name: embed
-version: 0.15.1
-description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT 实时日志、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动或 RTOS 集成时使用；非 STM32 平台不适用。
+version: 0.16.0
+description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT/SWO/semihosting 调试日志与 printf 重定向、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动、RTOS 集成，或给出 STM32 现成工程/目录要求梳理（芯片、库、时钟、链接区、RTOS）时使用；非 STM32 平台不适用。
 ---
 
 # embed — 嵌入式（STM32 / SPL）开发辅助技能
@@ -25,7 +25,12 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
 1. **确认硬件信息与库组合**（缺省先询问；未确认必须声明假设）：
    - **库组合**：裸机 SPL（默认）/ SPL + FreeRTOS——RTOS 组合读 [references/freertos-spl-integration.md](references/freertos-spl-integration.md)，SysTick 归内核、中断只用 FromISR、分组改 Group_4，模板用 [templates/main_rtos_spl.c](templates/main_rtos_spl.c) + [templates/FreeRTOSConfig.h](templates/FreeRTOSConfig.h)；裸机 HAL（CubeMX+Keil，F103C8T6）——读 [references/hal-basics.md](references/hal-basics.md)，业务代码只进 USER CODE 区、回调=中断上下文、F1 ADC 校准手动加；HAL + FreeRTOS——读 [references/freertos-hal-integration.md](references/freertos-hal-integration.md)（CubeMX 实测：时基 TIM2 文件地图/三宏联动/CMSIS V1↔V2 对照/双堆模型/手写集成清单），两条铁律（时基迁 TIM、任务禁 HAL_Delay 用 osDelay）同见 hal-basics.md §8。
    - 默认假设：STM32F103C8T6（72MHz，64K Flash / 20K RAM，中密度 `STM32F10X_MD` + `startup_stm32f10x_md.s`）、HSE 8MHz、SysTick 节拍（裸机）或 FreeRTOS tick（RTOS）。核对 `HSE_VALUE=8000000`、`system_stm32f10x.c` 顶部 `SYSCLK_FREQ_72MHz`（`SystemInit()` 由启动文件在进 main 前调用）。APB1≤36MHz；APB 分频≠1 时定时器时钟 = 所在 APB ×2。
-   - **改造既有工程**：先探测源码编码——国内 Keil 工程多为 GBK，工具读出 `invalid UTF-8` 即按 GBK 处理，读写保持同一编码（坑清单 17）；**CubeMX 工程（根目录有 .ioc）先读 .ioc**——芯片/引脚/时钟/固件版本/工具链全在里面（hal-basics §2）；沿用工程既有的模块划分与 NVIC 集中方式，不自作主张重排。
+    - **改造既有工程（用户给出工程目录）**：先跑结构检测器，再读代码：
+      ```
+      python scripts/detect_mcu_project.py <工程根目录>            # 摘要文本
+      python scripts/detect_mcu_project.py <工程根目录> --json     # 机器可读
+      ```
+      输出芯片 / 库（SPL/HAL/LL）/ RTOS / 工具链 / HSE 与主频（附证据）/ 链接区（IROM·IRAM 起止）/ VTOR 偏移 / 密度宏与启动文件 / 警告，以及一条「一次调用传齐应用源文件」的 validator 命令；链接区起点后移或 VTOR 偏移 = IAP 从机特征（坑 64），生成的代码必须落在同一链接区。探测不到的项为 null 或「未识别」（非 STM32，或本技能未覆盖的库）——如实转述，不要猜；检测器只读工程文件，不替代读代码。随后探测源码编码——国内 Keil 工程多为 GBK，工具读出 `invalid UTF-8` 即按 GBK 处理，读写保持同一编码（坑清单 17）；**CubeMX 工程（根目录有 .ioc）先读 .ioc**——芯片/引脚/时钟/固件版本/工具链全在里面（hal-basics §2）；沿用工程既有的模块划分与 NVIC 集中方式，不自作主张重排。
 2. **引脚分配表**：外设 → 引脚 → 复用功能，逐项查冲突：SPI1 的 PA6/PA7 与 TIM3 CH1/CH2 互斥；PA13/PA14 是 SWD；PA15/PB3/PB4 需 `GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE)`（开 AFIO 时钟）才能作 GPIO；EXTI/重映射必须开 `RCC_APB2Periph_AFIO`；外设实例不复用（USART1 已做 printf 就不分给传感器）。读 [references/spl-peripheral-checklist.md](references/spl-peripheral-checklist.md) 中所请求外设的初始化顺序。
 3. **生成完整代码**：初始化函数 + IRQHandler（涉及中断时）+ 主循环集成，**三件套一次给全**；附接线表、烧录方式（ST-Link/SWD 或 ISP+BOOT0）、声明"未经编译验证"及验证路径。骨架参考 [templates/main.c](templates/main.c)，API 细节查 [references/stm32-stdperiph-api.md](references/stm32-stdperiph-api.md)，典型场景查 [references/peripheral-recipes.md](references/peripheral-recipes.md)。多文件工程按 [assets/spl-project-template.md](assets/spl-project-template.md) §7 的模块化布局（每外设一模块，向量名全工程唯一，NVIC 分组全工程一次）。
 4. **（纪律模式）静态检查到零违规**：
@@ -94,6 +99,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 ## 自检清单（交付前逐项过）
 
 - [ ] 芯片型号、HSE、密度宏/启动文件已确认或声明为默认假设
+- [ ] 改造既有工程：已先跑 `detect_mcu_project.py`，生成代码落在检测到的芯片/时钟/链接区上（IAP 从机尤其）
 - [ ] 引脚分配表完整、无冲突；时钟使能在一切配置之前
 - [ ] 多文件工程：每个 .c 带 EMBED MANIFEST 块，validator 聚合检查 0 冲突
 - [ ] GPIO 模式/速度在外设使用之前配置
@@ -104,13 +110,14 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 - [ ] 用了看门狗：喂狗点在主循环稳定路径且有注释
 - [ ] （纪律模式）validate_generated.py 已跑且 VIOLATION=0，WARNING 已逐条解释
 - [ ] 已声明"未经编译验证"并给出验证方式
+- [ ] 交付里写的寄存器期望值 / 位域常量（如 `RCC->PLLCFGR == 0x...`）用脚本或按位拼式算出，不凭心算；验证步骤优先写「读寄存器反算」
 - [ ] 交付契约六项已逐项如实填写（未做写「未做」）
 - [ ] 执行器上电默认断电/失能；擦除/选项字节/使能前已获用户确认
 - [ ] 没接过硬件：未声称任何「已上板验证」
 
 ## 资源（领域文档全量索引已迁出）
 
-`references/` 的 52 篇领域文档（SPL/HAL API 与配方、RTOS 集成、F1/F4/L0/WB 家族、电机/显示/联网/低功耗/IAP 等工程沉淀、
+`references/` 的全部领域文档（SPL/HAL API 与配方、RTOS 集成、F1/F4/L0/WB 家族、电机/显示/联网/低功耗/IAP 等工程沉淀、
 坑清单与症状速查）按「何时读」细索引放在 [references/index.md](references/index.md)——**动手前按任务查该表并打开命中的文档**；
 F4 先读 `f4-family-notes.md`，写 ISR 前读 `isr-and-concurrency-rules.md`，交付前查 `known-pitfalls.md` 域速查。
 **安全硬规则**：烧录/擦除/选项字节/执行器使能前读 `references/hardware-safety.md`（见工作流程第 7 步交付契约）。
@@ -125,6 +132,7 @@ F4 先读 `f4-family-notes.md`，写 ISR 前读 `isr-and-concurrency-rules.md`�
 | `assets/spl-project-template.md` | Keil 工程组织/占用估算/多文件模块化布局 |
 | `examples/blink_uart_demo/` | 裸机试例：点灯+串口打印（已编译验证，未上板） |
 | `scripts/validate_generated.py` | 静态纪律检查（VIOLATION 清零才交付；厂商库自动跳过） |
+| `scripts/detect_mcu_project.py` | 现成工程结构识别（芯片/库/RTOS/时钟/链接区/密度宏）；改既有工程前先跑 |
 | `tests/bad_sample*.c` | 故意违规样本，自测检查脚本用 |
 
 ## 自更新（用户说"更新 embed 技能"时执行）

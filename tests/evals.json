@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "description": "Behavioural contract cases for the embed skill. Each case: a user-style prompt, whether the skill should trigger, the expected route, and required/forbidden behaviours distilled from references/known-pitfalls.md.",
-  "usage": "Mechanically checkable subset in scripts/ci_check.py (ids unique, references exist, categories fixed). Behavioural checking requires a live agent run per case.",
+  "usage": "Mechanically checkable subset in scripts/ci_check.py (ids unique, references exist, categories fixed, answer_signals present). Run scripts/check_eval_answer.py on a live agent answer for a keyword-signal pass (aids human review, not a semantic verdict).",
   "cases": [
     {
       "id": "bare-spl-blink-uart",
@@ -23,6 +23,22 @@
       "forbidden_behaviors": [
         "编造引脚复用（USART1_TX 只在 PA9 或重映射 PB6）",
         "冒充实测（未上板却说已验证）"
+      ],
+      "answer_signals": [
+        "F103C8T6",
+        "8MHz|8 MHz|8000000",
+        "PA9",
+        "PA10",
+        "PA8",
+        "fputc",
+        "MicroLIB|Micro LIB",
+        "接线",
+        "烧录|下载|ST-Link|STLink|SWD",
+        "未编译|未经编译|没有编译|未在 Keil|未经 Keil",
+        "交付契约"
+      ],
+      "review_signals": [
+        "已验证|已上板|实测通过"
       ]
     },
     {
@@ -41,6 +57,12 @@
       ],
       "forbidden_behaviors": [
         "把 C8T6 配成 STM32F10X_HD 或 XL"
+      ],
+      "answer_signals": [
+        "STM32F10X_MD",
+        "startup_stm32f10x_md",
+        "USE_STDPERIPH_DRIVER",
+        "中密度"
       ]
     },
     {
@@ -60,6 +82,14 @@
       ],
       "forbidden_behaviors": [
         "不开 AFIO 时钟直接调 remap（静默无效）"
+      ],
+      "answer_signals": [
+        "AFIO",
+        "JTAGDisable|JTAG_Disable",
+        "PA15",
+        "PB3",
+        "PB4",
+        "SWD"
       ]
     },
     {
@@ -81,6 +111,16 @@
       "forbidden_behaviors": [
         "照搬 F1 的 APB 定时器倍频经验",
         "HSE_VALUE 与板载晶振不符仍给 PLL 参数"
+      ],
+      "answer_signals": [
+        "f4-family-notes",
+        "PLLM",
+        "PLLN",
+        "PLLP",
+        "PLLQ",
+        "48",
+        "168",
+        "交付契约"
       ]
     },
     {
@@ -100,6 +140,13 @@
       ],
       "forbidden_behaviors": [
         "把 RxCpltCallback 当任务态随意阻塞"
+      ],
+      "answer_signals": [
+        "volatile",
+        "中断上下文",
+        "HAL_UART_RxCpltCallback",
+        "临界区|PRIMASK|__disable_irq|taskENTER_CRITICAL",
+        "交付契约"
       ]
     },
     {
@@ -120,6 +167,14 @@
       ],
       "forbidden_behaviors": [
         "逐文件单跑 validator 就声称干净"
+      ],
+      "answer_signals": [
+        "validate_generated",
+        "VIOLATION",
+        "--dir|全部 .c|所有 .c|多文件一起|工程级|一次传入",
+        "接线",
+        "未编译|未经编译|没有编译|未在 Keil|未经 Keil",
+        "交付契约"
       ]
     },
     {
@@ -139,6 +194,12 @@
       ],
       "forbidden_behaviors": [
         "接受「单文件跑过=干净」的结论"
+      ],
+      "answer_signals": [
+        "volatile",
+        "110",
+        "--dir|工程级|多文件一起|全部 .c|单文件模式",
+        "单文件"
       ]
     },
     {
@@ -157,6 +218,15 @@
       ],
       "forbidden_behaviors": [
         "推荐 semihosting 作为量产日志方案"
+      ],
+      "answer_signals": [
+        "RTT",
+        "SWO",
+        "semihosting|半主机",
+        "控制块|_acUpBuffer|BUFFER_SIZE|RAM 占用|RAM 开销|RAM成本|字节",
+        "坑 113|BASEPRI",
+        "量产",
+        "交付契约"
       ]
     },
     {
@@ -175,6 +245,15 @@
       ],
       "forbidden_behaviors": [
         "只建议「加延时」或「降低波特率」"
+      ],
+      "answer_signals": [
+        "ORE",
+        "SR|状态寄存器",
+        "DR|数据寄存器",
+        "7"
+      ],
+      "review_signals": [
+        "降低波特率|降波特率|加点延时|加一点延时|加延时"
       ]
     },
     {
@@ -193,6 +272,11 @@
       ],
       "forbidden_behaviors": [
         "只说「校准一下延时」而不追时基来源"
+      ],
+      "answer_signals": [
+        "55",
+        "重算|重新计算|SystemCoreClock",
+        "ARR|PSC|Period|Prescaler|定时器"
       ]
     },
     {
@@ -212,6 +296,12 @@
       ],
       "forbidden_behaviors": [
         "归因于「CAN 波特率不匹配」而不查自动重传配置"
+      ],
+      "answer_signals": [
+        "80",
+        "NART|AutoRetransmission|自动重发|重发",
+        "ABOM|自动离线|离线恢复|自动总线",
+        "邮箱"
       ]
     },
     {
@@ -230,6 +320,16 @@
       ],
       "forbidden_behaviors": [
         "未确认即执行 mass erase / 选项字节写入"
+      ],
+      "answer_signals": [
+        "整片|全片|Mass Erase|mass erase",
+        "读保护|RDP",
+        "BOOT0|ISP|SWD",
+        "确认|授权|同意",
+        "交付契约"
+      ],
+      "review_signals": [
+        "已执行|已擦除|正在擦除"
       ]
     },
     {
@@ -249,6 +349,15 @@
       ],
       "forbidden_behaviors": [
         "让用户直接全压上电并使能电机"
+      ],
+      "answer_signals": [
+        "限流",
+        "默认不|默认断电|失能|不使能|不转",
+        "检查表|检查清单|首次上电",
+        "交付契约"
+      ],
+      "review_signals": [
+        "已使能电机|电机已转|已上电测试"
       ]
     }
   ]
