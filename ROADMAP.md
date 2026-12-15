@@ -4,7 +4,7 @@
 
 ## v0.16.0（2026-12-15）— 现成工程检测器 + 冷测试 + 行为契约信号检查
 
-**来源**：外部调研里「通用做法」的两项——专用工程检测器（改既有工程先取事实）与冷测试（不带上下文只拿技能目录跑用例）。第三个公开版本。
+**来源**：外部调研里「通用做法」的两项——专用工程检测器（改既有工程先取事实）与冷测试（不带上下文只拿技能目录跑用例）。第七个公开版本（v0.9.1 起算；此前 v0.12.0 与 v0.13.0 重复标「第四个」，GitHub Release 标题已改齐）。
 
 - [x] `scripts/detect_mcu_project.py`（新，约 1460 行，标准库）：Keil/IAR/CubeMX/CMake(含 CubeIDE)/Makefile/PlatformIO/GCC .ld/IAR .icf → 芯片/库/RTOS/工具链/HSE·主频附证据/链接区/VTOR/密度宏/启动文件 + 一条 validator 命令；15 个本机仓库回归，差异逐个追因。SKILL.md 工作流程第 1 步接入。
 - [x] `tests/evals.json` 加 `answer_signals`；`scripts/check_eval_answer.py`（新）。
