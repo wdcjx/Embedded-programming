@@ -8,7 +8,8 @@
 - 装法：`dsh plugin add github:wdcjx/Embedded-programming`（即 profile 目录里的 `pnpm add`）。装完热生效，无需重启；技能的相对路径（`references/`、`scripts/`、`templates/` 等）按包目录解析。
 - 打包范围（`files`）：`SKILL.md`、`references/`、`scripts/`、`templates/`、`examples/`、`tests/`、`assets/spl-project-template.md`、`ROADMAP.md` 与说明文档；不含 README 展示图片。`npm pack --dry-run`：123 个文件，约 0.58 MB。
 - 实测（DSH 0.3.0-rc.2）：本地 `file:` 安装 → `application: applied`；本会话技能目录随即刷新；用 `skill` 工具加载，正文完整，Base directory 指向包目录。
-- `github:` 远程安装实测（仓库推送后）：解析到提交 `24ef197`、装到 0.16.1，`application: applied`、无告警；包内 `SKILL.md`、`references/`、`scripts/`、`templates/`、`examples/`、`tests/` 齐全。
+- `github:` 远程安装实测（仓库推送后）：解析到提交 `a202afb`、装到 0.16.1，`application: applied`、无告警；包内 `SKILL.md`、`references/`、`scripts/`、`templates/`、`examples/`、`tests/` 齐全；技能出现在本会话技能目录里，用 `skill` 工具加载成功（Base directory 指向已安装包目录，不是仓库检出目录）。
+- 观察到的一个边界：对已装的同名包就地换源（`file:` → `github:`）后，运行中的会话里该技能一度从目录消失，卸载后重装即恢复——开发期切换安装来源时如遇技能不见了，重装或重启 DSH。
 - 已向 awesome-dsh-plugin 提交收录：`data/plugins/wdcjx__Embedded-programming.yml`，PR awesome-dsh-plugin/awesome-dsh-plugin#23396（待评审）；仓库已加 `dsh-plugin` topic。
 - `scripts/ci_check.py` 31 → 41 项：新增第 12 组「DSH bundle 清单」——`package.json` 可解析、patch 文件存在、patch 行 id == `dsh/index.js` 导出的 name、patch 行 name == 包名、入口导出 name/inject/apply、`package.json` version == SKILL version、`engines.dsh` 非空、`files` 条目都在磁盘上、**SKILL.md 全部相对链接目标都在 `files` 覆盖范围内**（这一条当场查出 `assets/spl-project-template.md` 与 `ROADMAP.md` 漏打包）、locale 元数据非空。
 - CI 触发路径补 `package.json`、`cordis.patch.yml`、`dsh/**`、`locale/**`。

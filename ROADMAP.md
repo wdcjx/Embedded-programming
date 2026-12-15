@@ -9,7 +9,7 @@
 - [x] `package.json` + `cordis.patch.yml` + `dsh/index.js` + `locale/{en,zh}.json`：把包根 `SKILL.md` 注册进 `ctx.skills`（零依赖，不 import DSH 包）。
 - [x] 实测：本地 `file:` 安装热生效，本会话 `skill` 工具可加载，资源目录指向包目录。
 - [x] `scripts/ci_check.py` 31 → 41 项（第 12 组 DSH bundle 清单；相对链接 ↔ `files` 覆盖检查查出两处漏打包）。
-- [x] `github:` 远程安装实测：解析到提交 `24ef197`、装到 0.16.1，`application: applied`、无告警，包内资源齐全。
+- [x] `github:` 远程安装实测：解析到提交 `a202afb`、装到 0.16.1，`application: applied`、无告警，包内资源齐全；技能进入会话目录并经 `skill` 工具从已安装包目录加载。
 - [x] 提交 awesome-dsh-plugin 的 `data/plugins/wdcjx__Embedded-programming.yml`：PR awesome-dsh-plugin/awesome-dsh-plugin#23396（已开，待评审与合并）。
 
 ## v0.16.0（2026-12-15）— 现成工程检测器 + 冷测试 + 行为契约信号检查
