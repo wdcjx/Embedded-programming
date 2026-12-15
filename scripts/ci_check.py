@@ -255,7 +255,70 @@ det_ok = (r_det.returncode == 0 and isinstance(det, dict) and det.get('framework
 check('检测器: examples/blink_uart_demo -> exit 0 / JSON / framework=spl / family=F1 / validator_cmd 含 --dir',
       det_ok, (r_det.stderr.strip().splitlines() or ['JSON 或字段不符'])[-1][:160] if not det_ok else '')
 
-# ---- 12. 防陈旧数字 ----
+# ---- 12. DSH bundle 清单（DeepSeek Harness 插件包；装进 DSH 后技能来自包内 SKILL.md）----
+import fnmatch
+
+try:
+    pkg = json.load(open(os.path.join(ROOT, 'package.json'), encoding='utf-8'))
+except (OSError, ValueError) as e:
+    pkg = None
+check('bundle: package.json 可解析', isinstance(pkg, dict), repr(e) if pkg is None else '')
+
+
+def covered(target):
+    """target 是否落在 package.json files 的某个条目内（条目可为目录、文件或含 * 通配）。"""
+    return any(target == ent or target.startswith(ent.rstrip('/') + '/')
+               or fnmatch.fnmatch(target, ent) for ent in (pkg or {}).get('files', []))
+
+
+if isinstance(pkg, dict):
+    patch_rel = ((pkg.get('dsh') or {}).get('bundle') or {}).get('patch')
+    check('bundle: package.json 声明 dsh.bundle.patch 且文件存在',
+          isinstance(patch_rel, str) and os.path.isfile(os.path.join(ROOT, patch_rel)),
+          f'dsh.bundle.patch={patch_rel!r}')
+    main_rel = pkg.get('main') or ''
+    idx_txt = (open(os.path.join(ROOT, main_rel), encoding='utf-8').read()
+               if isinstance(main_rel, str) and os.path.isfile(os.path.join(ROOT, main_rel)) else '')
+    rows = []
+    if isinstance(patch_rel, str) and os.path.isfile(os.path.join(ROOT, patch_rel)):
+        patch_txt = open(os.path.join(ROOT, patch_rel), encoding='utf-8').read()
+        rows = re.findall(r'^\s*-?\s*id:\s*(\S+)\s*\n\s*name:\s*[\'"]?([^\'"\s]+)', patch_txt, re.M)
+    m_exp = re.search(r'^export const name = [\'"]([^\'"]+)[\'"]', idx_txt, re.M)
+    exp_name = m_exp.group(1) if m_exp else '?'
+    check('bundle: patch 行 id == dsh/index.js 导出的 name（装载时按它定位插件）',
+          len(rows) == 1 and rows[0][0] == exp_name, f'patch id={[r[0] for r in rows]} export name={exp_name}')
+    check('bundle: patch 行 name == package.json name', len(rows) == 1 and rows[0][1] == pkg.get('name'),
+          f'patch name={[r[1] for r in rows]} package name={pkg.get("name")}')
+    check('bundle: dsh/index.js 导出 name / inject / apply',
+          all(s in idx_txt for s in ('export const name =', 'export const inject', 'export function apply(')),
+          'main=' + main_rel)
+    check('bundle: package.json version == SKILL version', pkg.get('version') == skill_ver,
+          f'package.json={pkg.get("version")} SKILL={skill_ver}')
+    eng = (pkg.get('engines') or {}).get('dsh')
+    check('bundle: engines.dsh 为非空字符串（声明最低 DSH 版本）', isinstance(eng, str) and eng.strip() != '',
+          f'engines.dsh={eng!r}')
+    entries = pkg.get('files')
+    missing_files = [e for e in entries if not glob.glob(os.path.join(ROOT, e))] if isinstance(entries, list) else entries
+    check('bundle: files 每个条目在磁盘上存在', isinstance(entries, list) and bool(entries) and not missing_files,
+          f'缺: {missing_files}' if missing_files else '')
+    targets = [t for t in sorted(set(re.findall(r'\]\(([^)#\s]+)(?:#[^)]*)?\)', skill_txt)))
+               if not re.match(r'^(?:[a-z]+:|#|/)', t)]
+    lost = [t for t in targets if not covered(t)]
+    check(f'bundle: SKILL.md 全部相对链接目标（{len(targets)} 个）都在 files 覆盖范围内', not lost,
+          f'装进 DSH 后会缺文件: {lost}' if lost else '')
+    meta_bad = []
+    for lang in ('en', 'zh'):
+        try:
+            meta = json.load(open(os.path.join(ROOT, 'locale', f'{lang}.json'), encoding='utf-8'))['meta']
+            if not (isinstance(meta.get('title'), str) and meta['title'].strip()
+                    and isinstance(meta.get('description'), str) and meta['description'].strip()):
+                meta_bad.append(lang)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            meta_bad.append(lang)
+    check('bundle: locale/en.json 与 zh.json 的 meta.title / meta.description 为非空字符串（展示元数据）',
+          not meta_bad, f'缺或为空: {meta_bad}' if meta_bad else '')
+
+# ---- 13. 防陈旧数字 ----
 m_hard = re.search(r'references/` 的 \d+ 篇', skill_txt)
 check('SKILL.md 不硬编码 references 篇数（篇数只在 README 声明并由 CI 校验）', m_hard is None,
       f'发现: {m_hard.group(0)}' if m_hard else '')

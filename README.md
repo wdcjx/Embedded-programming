@@ -65,8 +65,9 @@
   ```
   已实测：自动识别技能名 `embed`，完整带上 `references/`、`scripts/`（validator）、`templates/` 等子目录，并生成 `skills-lock.json` 便于团队复现。
   **更新**：`npx skills update embed` 拉取最新版；或者直接对 Agent 说「更新 embed 技能」，技能自带自更新指令（见 SKILL.md）。
-- **DeepSeek Harness (DSH)**：侧边栏「技能库」→ 粘贴仓库链接 `https://github.com/wdcjx/Embedded-programming` 安装（自动克隆 + 热加载），
-  或把整个 `embed` 文件夹放到 `~/.dsh/skills/embed`；
+- **DeepSeek Harness (DSH)**，两种装法：
+  - **插件包（可一键装卸）**：`dsh plugin add github:wdcjx/Embedded-programming`——装完即生效、无需重启；技能由包内 `SKILL.md` 提供，`references/`、`scripts/`、`templates/` 一并带上；
+  - **技能库**：侧边栏「技能库」→ 粘贴仓库链接 `https://github.com/wdcjx/Embedded-programming`（自动克隆 + 热加载），或把整个 `embed` 文件夹放到 `~/.dsh/skills/embed`。
 - **手动**：`git clone https://github.com/wdcjx/Embedded-programming.git`，把克隆出的文件夹改名为 `embed` 放到 `~/.claude/skills/`（或 `~/.dsh/skills/`）。
 
 > 注意：安装时目录名应与 SKILL.md 中的 `name: embed` 一致。
@@ -112,7 +113,7 @@
 | **达妙电机与伺服执行器** | 推板机器人控制固件（F407ZET6 SPL+FreeRTOS，**首个 validator 零违规工程**）：达妙 DM 电机 MIT 协议全解（8B 位域帧 p16/v12/Kp12/Kd12/t12+float↔uint 线性映射+使能 0xFC/失能 0xFD/设零 0xFE+反馈状态码）、使能重试（上电 1~2s 启动窗口帧全丢）、多圈累计位置（±P_MAX 回绕补偿）、ID 扫描双模式（CAN ACK≠认帧）、PI 力矩前馈实测数据、CAN 诊断十连命令（CANERR/LOOPTEST 内部回环/CANSCOPE DWT 示波器/STB 五态扫描——"每条命令只切一刀"方法论）、NART 邮箱锁死与 CAN_Prescaler 语义两颗实战金坑、ESP-NOW 无线串口桥、CH9121 网口模块 TCP 流切包+单读者设计、OpenOCD 命令行烧录（Keil 5.20 驱动认不出新 DAPLink 的解法+ASCII 路径规矩） | ✅ 推板机器人实测（v0.10.7，达妙/ESP-NOW/网口模块/OpenOCD 首见） |
 | **电池管理系统（BMS）** | PackLink-BMS（F103C8T6+BQ76940 9 串，HAL+FreeRTOS，**首个 BMS/AFE 样本+首个带单元测试工程**）：BQ769x0 驱动全解（9S 逻辑→VC 通道索引表/GAIN+OFFSET 每次采样重读抗漂移/OV-UV trip 逆换算/SYS_STAT 映射/均衡寄存器 idx÷5 选位/wake 时序）、依赖注入三通道（运行时 bind/ops 虚表/__weak 存储钩子→业务零 HAL 依赖）、软件保护回差策略+手动 MOS 与保护优先级（开 MOS 必清锁存）、SOC 双路径（OCV 七点重锚+安时积分）、通信三协议共享命令处理器（RS485 ASCII/50B 工具帧/CAN 0x01~07+0x101 ACK）、BQRAW 诊断事务=volatile 标志+跳拍软互斥、36 用例 fail-fast 手写 runner+fake 后端注入、裸机/RTOS 双模式同一套业务 | ✅ BMS 工程实测（v0.10.8，BQ769x0/单元测试首见） |
 | **主机侧单测** | `templates/attitude_mahony.c/h` 与 `templates/shell.c/h` 的配套主机单测范式（`host-driver-testing.md`）：合成激励+双路径互证（激励闭式与滤波器内部公式零共享，19 断言理论值精确命中）、链接期弱符号注入（被测代码零改动的输出捕获，29 断言）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态=asin(bias/kp)）、寄存器映射 mock（声明未实测）——CI host-test 每天真跑 | ✅ 双绿（19+29 断言） |
-| **工程纪律与静态检查** | `validate_generated.py` v1.2.1（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识；`detect_mcu_project.py` 工程结构识别（Keil/IAR/CubeMX/CMake/PlatformIO/GCC 链接脚本 → 芯片/库/RTOS/HSE/主频/链接区/VTOR/密度宏，每项附证据并列出矛盾）；`check_eval_answer.py` 行为契约答复的信号核对 | ✅ 四道 CI 防线：31 项静态回归 + arm-gcc 真实编译模板 |
+| **工程纪律与静态检查** | `validate_generated.py` v1.2.1（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识；`detect_mcu_project.py` 工程结构识别（Keil/IAR/CubeMX/CMake/PlatformIO/GCC 链接脚本 → 芯片/库/RTOS/HSE/主频/链接区/VTOR/密度宏，每项附证据并列出矛盾）；`check_eval_answer.py` 行为契约答复的信号核对 | ✅ 四道 CI 防线：41 项静态回归 + arm-gcc 真实编译模板 |
 
 ## 纪律是怎么保证的：三层防线
 
@@ -122,7 +123,7 @@
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行；**每次交付末尾的分项交付契约**（改了什么/跑过什么/是否接过硬件/物理检查/坑位/剩余风险——没接过硬件必须写「未执行」）；危险动作（擦除/选项字节/使能执行器）先授权 | 硬性，不依赖模型状态 |
 | ② 知识层 | 53 篇 references 按需注入（index.md 资源索引=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
-| ③ 客观层 | 改既有工程先跑 `detect_mcu_project.py`，从工程文件取事实（芯片/库/时钟/链接区），不靠模型目测；validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（31 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
+| ③ 客观层 | 改既有工程先跑 `detect_mcu_project.py`，从工程文件取事实（芯片/库/时钟/链接区），不靠模型目测；validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（41 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
 
@@ -193,6 +194,10 @@ embed/                                # 单一技能：快速生成 + 工程纪�
 ├── CHANGELOG.md                       # 版本摘要（frontmatter version 对齐，技能装载侧可读）
 ├── ROADMAP.md                        # 后续计划
 ├── CONTRIBUTING.md                   # 贡献指南（反馈渠道/沉淀规矩/validator 回归要求）
+├── package.json                      # DSH 插件包清单：包名 @wdcjx/dsh-embed、打包范围 files、最低 DSH 版本
+├── cordis.patch.yml                  # DSH bundle 挂载补丁：把 dsh/index.js 插进会话组合
+├── dsh/index.js                      # DSH 插件入口：向技能注册表登记包内 SKILL.md（零依赖）
+├── locale/                           # DSH 插件市场展示元数据（中/英标题与简介）
 ├── .github/ISSUE_TEMPLATE/           # Issue 模板（问题反馈/工程沉淀建议）
 ├── references/
 │   ├── stm32-stdperiph-api.md        # 标准库 API 速查 + 密度宏/工程文件清单 + 内部 FLASH/UID（§13）
@@ -340,7 +345,7 @@ cross-file pin conflicts and duplicate interrupt vectors).
   known blind spots (business logic) are documented honestly, and the
   recommended workflow is iterative module-by-module generation (each
   round ships with validator output)
-- Four CI gates on every push: the checker baseline (31 static checks,
+- Four CI gates on every push: the checker baseline (41 static checks,
   including a detector smoke test and the eval answer-signal checker),
   rule-level unit tests (one minimal trigger file per rule), aggregate
   manifest cases, and a **real arm-none-eabi-gcc compile** of the shipped
@@ -354,6 +359,8 @@ npx skills add wdcjx/Embedded-programming
 ```
 
 Update later with `npx skills update embed` (or just ask your agent to "update the embed skill" - it ships with self-update instructions).
+
+DeepSeek Harness (DSH) plugin bundle: `dsh plugin add github:wdcjx/Embedded-programming` - hot-loads without a restart; the skill ships inside the package together with `references/`, `scripts/` and `templates/`.
 
 Or clone, rename the folder to `embed`, and drop it into
 `~/.claude/skills/` (or `~/.dsh/skills/`).

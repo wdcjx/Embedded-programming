@@ -2,6 +2,16 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.16.1（2026-12-15）— DeepSeek Harness 插件包
+
+**来源**：提交 awesome-dsh-plugin 插件目录（用户要求）。该目录按 DSH bundle 收录，技能本体与仓库布局不变。
+
+- [x] `package.json` + `cordis.patch.yml` + `dsh/index.js` + `locale/{en,zh}.json`：把包根 `SKILL.md` 注册进 `ctx.skills`（零依赖，不 import DSH 包）。
+- [x] 实测：本地 `file:` 安装热生效，本会话 `skill` 工具可加载，资源目录指向包目录。
+- [x] `scripts/ci_check.py` 31 → 41 项（第 12 组 DSH bundle 清单；相对链接 ↔ `files` 覆盖检查查出两处漏打包）。
+- [ ] `github:` 远程安装实测（需仓库先推送；本机到 GitHub 的 git 通道不稳时如实记录）。
+- [ ] 提交 awesome-dsh-plugin 的 `data/plugins/wdcjx__Embedded-programming.yml`（PR）。
+
 ## v0.16.0（2026-12-15）— 现成工程检测器 + 冷测试 + 行为契约信号检查
 
 **来源**：外部调研里「通用做法」的两项——专用工程检测器（改既有工程先取事实）与冷测试（不带上下文只拿技能目录跑用例）。第七个公开版本（v0.9.1 起算；此前 v0.12.0 与 v0.13.0 重复标「第四个」，GitHub Release 标题已改齐）。

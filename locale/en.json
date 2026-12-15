@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "embed (STM32 skill)",
+    "description": "STM32 firmware skill: SPL/HAL x bare-metal/FreeRTOS code generation with a pin table, wiring table and a static discipline validator (zero VIOLATION before delivery). Given an existing STM32 project it first identifies the chip, library, clock and link regions. Documentation is in Chinese; not for non-STM32 platforms."
+  }
+}

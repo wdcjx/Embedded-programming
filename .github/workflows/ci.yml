@@ -17,6 +17,10 @@ on:
       - 'references/**'
       - 'SKILL.md'
       - 'README.md'
+      - 'package.json'
+      - 'cordis.patch.yml'
+      - 'dsh/**'
+      - 'locale/**'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
@@ -26,6 +30,10 @@ on:
       - 'references/**'
       - 'SKILL.md'
       - 'README.md'
+      - 'package.json'
+      - 'cordis.patch.yml'
+      - 'dsh/**'
+      - 'locale/**'
       - '.github/workflows/ci.yml'
   workflow_dispatch: {}
 

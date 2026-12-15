@@ -1,0 +1,5 @@
+# DSH bundle patch: inserts the host plugin in dsh/index.js, which registers the
+# bundled SKILL.md (package root) with the session skill registry.
+- insert:
+    - id: embed-skill
+      name: '@wdcjx/dsh-embed'

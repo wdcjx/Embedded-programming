@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "embed（STM32 固件技能）",
+    "description": "STM32 固件技能：按标准库 / HAL × 裸机 / FreeRTOS 生成代码，交付引脚分配表、接线表和 validator 静态纪律检查（VIOLATION 清零）；给出 STM32 现成工程时可先识别芯片、库、时钟与链接区。文档与答复为中文；非 STM32 平台不适用。"
+  }
+}
