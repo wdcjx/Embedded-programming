@@ -20,7 +20,9 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   9. tests/evals.json 契约：id 唯一 / 类别固定四类 / 引用文档全部存在 / answer_signals 非空
  10. 答复信号检查器自测（scripts/check_eval_answer.py --self-test）
  11. 工程结构检测器冒烟（scripts/detect_mcu_project.py 跑 examples/blink_uart_demo）
- 12. 防陈旧数字：SKILL.md 不硬编码 references 篇数；README「N 项静态回归」== 本次检查项总数
+ 12. DSH bundle 清单（package.json / cordis.patch.yml / dsh/index.js / locale / 相对链接 ↔ files 覆盖）
+ 13. 发布形态烟测（scripts/pack_smoke.py：npm pack 解包后检查必需文件、无图片、体积、零依赖，伪 ctx 加载 dsh/index.js）
+ 14. 防陈旧数字：SKILL.md 不硬编码 references 篇数；README「N 项静态回归」== 本次检查项总数
 """
 import glob
 import io
@@ -318,7 +320,21 @@ if isinstance(pkg, dict):
     check('bundle: locale/en.json 与 zh.json 的 meta.title / meta.description 为非空字符串（展示元数据）',
           not meta_bad, f'缺或为空: {meta_bad}' if meta_bad else '')
 
-# ---- 13. 防陈旧数字 ----
+# ---- 13. 发布形态烟测：npm pack 出的那份包必须完整、可加载、无图片、无运行时依赖 ----
+# 背景：源码目录里测得到的 ≠ 用户装到的那份包没问题（参照 dsh-stm32 的 pack-smoke.mjs：
+# npm 打包永远排除 .gitignore，曾导致必需文件永远进不了包、安装用户 100% 失败而源码开发测不出）。
+r_pack = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'pack_smoke.py')],
+                        capture_output=True, text=True, encoding='utf-8', errors='replace')
+pack_ok = r_pack.returncode == 0
+pack_detail = ''
+if r_pack.returncode != 0:
+    tail = [ln for ln in (r_pack.stdout or '').splitlines() if ln.startswith('[FAIL]')]
+    pack_detail = (tail[-1] if tail else ((r_pack.stderr or '').strip() or (r_pack.stdout or '').strip()))[-300:]
+elif 'SKIP' in (r_pack.stdout or ''):
+    pack_detail = '本机无 npm/node，已跳过（CI 已配 actions/setup-node，真实执行）'
+check('发布形态烟测: npm pack 解包后必需文件/链接覆盖/无图片/体积/零依赖 + 伪 ctx 加载通过', pack_ok, pack_detail)
+
+# ---- 14. 防陈旧数字 ----
 m_hard = re.search(r'references/` 的 \d+ 篇', skill_txt)
 check('SKILL.md 不硬编码 references 篇数（篇数只在 README 声明并由 CI 校验）', m_hard is None,
       f'发现: {m_hard.group(0)}' if m_hard else '')

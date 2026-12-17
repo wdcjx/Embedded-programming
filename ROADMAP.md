@@ -2,6 +2,15 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.16.2（2026-12-17）— 发布形态护栏与反馈模板（借鉴 dsh-stm32）
+
+**来源**：用户要求调研 JingYu-er/dsh-stm32 并直接借鉴明显更好的做法。
+
+- [x] `tests/bundle_smoke.mjs` + `scripts/pack_smoke.py`：npm pack 解包烟测（必需文件 / 链接覆盖 / 无图片 / 体积上限 / 零依赖 + 伪 ctx 加载 `dsh/index.js`）。
+- [x] `scripts/ci_check.py` 41 → 42 项；`.github/workflows/ci.yml` 加 `actions/setup-node` 步骤让烟测在 CI 真实运行。
+- [x] `.github/ISSUE_TEMPLATE/bug_report.md` 重写为详细反馈模板（9 段，适配本技能的检测器与 validator 输出）。
+- [ ] 未做（评估后放弃）：npm 发布；随包内置芯片资产/SVD；TS 构建产物入库。
+
 ## v0.16.1（2026-12-15）— DeepSeek Harness 插件包
 
 **来源**：提交 awesome-dsh-plugin 插件目录（用户要求）。该目录按 DSH bundle 收录，技能本体与仓库布局不变。

@@ -1,5 +1,16 @@
 # CHANGELOG — embed 技能
 
+## v0.16.2（2026-12-17）
+
+**参照 dsh-stm32（JingYu-er/dsh-stm32）补齐发布形态护栏与反馈模板；技能知识内容不变**：
+
+- 新增 `tests/bundle_smoke.mjs`：伪 ctx 执行 `dsh/index.js`，回放技能注册表的候选/定义校验（name/description/source/provider/rank/invocation、name 一致、正文非空且不带 frontmatter），并确认 `resourceBase` 指向包根、SKILL.md 全部相对链接在包内可解析。
+- 新增 `scripts/pack_smoke.py`：真的 `npm pack --ignore-scripts` 并解包，检查 tarball ≤ 2 MB（当前约 0.57 MB）、27 个必需文件、SKILL.md 相对链接全覆盖、包内无图片/压缩包/可执行/固件文件、`package.json` 无运行时依赖，再对解包目录跑 `tests/bundle_smoke.mjs`。参照 dsh-stm32 的 `pack-smoke.mjs` 记录的两次真实事故：npm 打包永远排除 `.gitignore`（它同时是 npm 的忽略过滤器），曾有必需文件永远进不了包、源码开发测不出而安装用户 100% 失败；打包清单与运行时路径对不上时单测全绿而安装形态必炸。本地无 npm/node 时打印 SKIP 退出 0，CI 中算失败。
+- `scripts/ci_check.py` 41 → 42 项（新增「发布形态烟测」）；`.github/workflows/ci.yml` 增加 `actions/setup-node`（pin commit）确保烟测在 CI 真实执行。
+- `.github/ISSUE_TEMPLATE/bug_report.md` 重写为 9 段模板（一句话概括 / 影响范围复选 / 环境表 / 检测器输出 / 复现 / 生成代码与工程级 validator 输出 / 已试清单 / 其它线索 / 提交前确认），参照 dsh-stm32 的反馈模板并适配本技能：要求「输出原样粘贴、填不出来写『不清楚』别删行」；validator 明确要求工程级调用（一次传齐应用 .c，坑 110）。
+- 评估后未借鉴：npm 发布（卡片可显示版本/下载量，但需注册 npm 账号且每次改技能都要发版，收益小）；随包内置芯片资产/SVD（本技能是知识文档 + 脚本，不携带芯片数据库与二进制）；TypeScript 构建产物入库（本包零依赖、无构建）。
+- 版本 0.16.1 → 0.16.2。
+
 ## v0.16.1（2026-12-15）
 
 **DeepSeek Harness 插件包**（为提交 awesome-dsh-plugin 插件目录而做；技能内容本身不变）：

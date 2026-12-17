@@ -5,7 +5,8 @@ name: CI
 #   三 templates 必须 PASS 且 0 违规——规则任何误报/漏报漂移都会被抓住
 # - SKILL.md 资源表 <-> references/ 双向一致
 # - known-pitfalls.md 编号连续；README 坑计数 == 实际条数
-# 本地复现：python scripts/ci_check.py
+# - 发布形态烟测：npm pack 解包后检查必需文件/链接覆盖/无图片/体积/零依赖，并用伪 ctx 加载 dsh/index.js
+# 本地复现：python scripts/ci_check.py（发布形态烟测需要 Node.js/npm；本机没有时该项 SKIP）
 
 on:
   push:
@@ -55,6 +56,10 @@ jobs:
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b  # v5.3.0
         with:
           python-version: '3.11'
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: '20'
 
       - name: Run regression and consistency checks
         run: python scripts/ci_check.py

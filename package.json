@@ -1,6 +1,6 @@
 {
   "name": "@wdcjx/dsh-embed",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "STM32 firmware skill for DeepSeek Harness: SPL/HAL x bare-metal/FreeRTOS code generation with a pin table, wiring table and a static discipline validator.",
   "type": "module",
   "main": "dsh/index.js",

@@ -1,6 +1,6 @@
 ---
 name: embed
-version: 0.16.1
+version: 0.16.2
 description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT/SWO/semihosting 调试日志与 printf 重定向、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动、RTOS 集成，或给出 STM32 现成工程/目录要求梳理（芯片、库、时钟、链接区、RTOS）时使用；非 STM32 平台不适用。
 ---
 
