@@ -56,6 +56,9 @@
 | `references/ble-wb55-gatt-hal.md` | **生成 STM32WB 双核 BLE 时读**：TL 三泵/IPCC/MB_MEM 专段/GATT 三步范式/扩展 ATT 分段 |
 | `references/low-power-stop-l0-hal.md` | 生成电池节点/STOP 睡眠代码时读：事件位图/进出七步/LPTIM 双时钟/门控/测功耗 |
 | `references/hardware-safety.md` | **首次上电 / 烧录·擦除·选项字节（RDP）/ 使能电机·加热前读**：上电检查表、执行器安全门、不可逆动作授权、砖机恢复、交付安全声明 |
+| `references/debug-playbook.md` | **排错流程与专项时读**：七步状态机/证据采集表/分层定位/FreeRTOS 取证 API/DMA·内存损坏·总线速查/观测通道（方法参考已标注） |
+| `references/toolchain-verify.md` | **编译/烧录/调试/寄存器核对时读**：六层验证金字塔/Keil·GCC·IAR·CubeProgrammer·OpenOCD·pyOCD·probe-rs·J-Link 命令+失败速查（本机未实测声明） |
+| `references/review-checklist.md` | **交付前自审/审查 diff 时读**：P0–P3 六维清单+validator 规则对照+报告模板+MISRA-C 速查（规范参考） |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |

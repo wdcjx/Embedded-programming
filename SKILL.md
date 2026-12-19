@@ -1,7 +1,7 @@
 ---
 name: embed
-version: 0.16.2
-description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT/SWO/semihosting 调试日志与 printf 重定向、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、外设驱动、RTOS 集成，或给出 STM32 现成工程/目录要求梳理（芯片、库、时钟、链接区、RTOS）时使用；非 STM32 平台不适用。
+version: 0.16.3
+description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/FreeRTOS 四轨，实测覆盖 F1/F4/L0/WB 及 CAN、Modbus、以太网 LwIP、RTT/SWO/semihosting 调试日志与 printf 重定向、FOC、PID、低功耗 STOP、IAP/Bootloader、LVGL/GUI、BLE 等域；每次交付自带引脚分配表、接线表与 validator 静态纪律检查（VIOLATION 清零）。用户请求 STM32 单片机代码的编写、审查、排错、调试、编译烧录、外设驱动、RTOS 集成，或给出 STM32 现成工程/目录要求梳理（芯片、库、时钟、链接区、RTOS）时使用；非 STM32 平台不适用。
 ---
 
 # embed — 嵌入式（STM32 / SPL）开发辅助技能
@@ -20,7 +20,7 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
 
 ## 工作流程
 
-0. **（故障排查场景）**用户描述「死机 / 挂死 / 卡住 / 数据乱 / 偶发异常」类问题时，先读 [references/symptom-quickref.md](references/symptom-quickref.md) 按症状反查根因（三条排查原则：先查时间基准 uwTick → 再看 HAL 返回值 → 一次只改一个变量），再进入对应文档细读。生成可靠性敏感代码（RTOS 通信、共享外设、串口收发）时读 [references/hal-freertos-field-guide.md](references/hal-freertos-field-guide.md)（__HAL_LOCK/Mutex 优先级继承/临界区分层/栈与堆精算/落地顺序）。
+0. **（故障排查场景）**用户描述「死机 / 挂死 / 卡住 / 数据乱 / 偶发异常」类问题时，先读 [references/symptom-quickref.md](references/symptom-quickref.md) 按症状反查根因（三条排查原则：先查时间基准 uwTick → 再看 HAL 返回值 → 一次只改一个变量），再进入对应文档细读；排查流程与专项（七步状态机、证据采集表、分层定位、FreeRTOS/DMA/Cache/总线）读 [references/debug-playbook.md](references/debug-playbook.md)。生成可靠性敏感代码（RTOS 通信、共享外设、串口收发）时读 [references/hal-freertos-field-guide.md](references/hal-freertos-field-guide.md)（__HAL_LOCK/Mutex 优先级继承/临界区分层/栈与堆精算/落地顺序）。
    **（移植场景）**用户要把裸机库（GRBL/轻量协议栈/裸机驱动框架）搬进 STM32 或 RTOS 时，读 [references/grbl-port-f407.md](references/grbl-port-f407.md)：先画「中断 vs 主循环」职责表，再按 §10 检查单走（忙等让步点/ISR 安全化/临界区策略/优先级对照）。
 1. **确认硬件信息与库组合**（缺省先询问；未确认必须声明假设）：
    - **库组合**：裸机 SPL（默认）/ SPL + FreeRTOS——RTOS 组合读 [references/freertos-spl-integration.md](references/freertos-spl-integration.md)，SysTick 归内核、中断只用 FromISR、分组改 Group_4，模板用 [templates/main_rtos_spl.c](templates/main_rtos_spl.c) + [templates/FreeRTOSConfig.h](templates/FreeRTOSConfig.h)；裸机 HAL（CubeMX+Keil，F103C8T6）——读 [references/hal-basics.md](references/hal-basics.md)，业务代码只进 USER CODE 区、回调=中断上下文、F1 ADC 校准手动加；HAL + FreeRTOS——读 [references/freertos-hal-integration.md](references/freertos-hal-integration.md)（CubeMX 实测：时基 TIM2 文件地图/三宏联动/CMSIS V1↔V2 对照/双堆模型/手写集成清单），两条铁律（时基迁 TIM、任务禁 HAL_Delay 用 osDelay）同见 hal-basics.md §8。
@@ -32,7 +32,7 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
       ```
       输出芯片 / 库（SPL/HAL/LL）/ RTOS / 工具链 / HSE 与主频（附证据）/ 链接区（IROM·IRAM 起止）/ VTOR 偏移 / 密度宏与启动文件 / 警告，以及一条「一次调用传齐应用源文件」的 validator 命令；链接区起点后移或 VTOR 偏移 = IAP 从机特征（坑 64），生成的代码必须落在同一链接区。探测不到的项为 null 或「未识别」（非 STM32，或本技能未覆盖的库）——如实转述，不要猜；检测器只读工程文件，不替代读代码。随后探测源码编码——国内 Keil 工程多为 GBK，工具读出 `invalid UTF-8` 即按 GBK 处理，读写保持同一编码（坑清单 17）；**CubeMX 工程（根目录有 .ioc）先读 .ioc**——芯片/引脚/时钟/固件版本/工具链全在里面（hal-basics §2）；沿用工程既有的模块划分与 NVIC 集中方式，不自作主张重排。
 2. **引脚分配表**：外设 → 引脚 → 复用功能，逐项查冲突：SPI1 的 PA6/PA7 与 TIM3 CH1/CH2 互斥；PA13/PA14 是 SWD；PA15/PB3/PB4 需 `GPIO_PinRemapConfig(GPIO_Remap_SWJ_JTAGDisable, ENABLE)`（开 AFIO 时钟）才能作 GPIO；EXTI/重映射必须开 `RCC_APB2Periph_AFIO`；外设实例不复用（USART1 已做 printf 就不分给传感器）。读 [references/spl-peripheral-checklist.md](references/spl-peripheral-checklist.md) 中所请求外设的初始化顺序。
-3. **生成完整代码**：初始化函数 + IRQHandler（涉及中断时）+ 主循环集成，**三件套一次给全**；附接线表、烧录方式（ST-Link/SWD 或 ISP+BOOT0）、声明"未经编译验证"及验证路径。骨架参考 [templates/main.c](templates/main.c)，API 细节查 [references/stm32-stdperiph-api.md](references/stm32-stdperiph-api.md)，典型场景查 [references/peripheral-recipes.md](references/peripheral-recipes.md)。多文件工程按 [assets/spl-project-template.md](assets/spl-project-template.md) §7 的模块化布局（每外设一模块，向量名全工程唯一，NVIC 分组全工程一次）。
+3. **生成完整代码**：初始化函数 + IRQHandler（涉及中断时）+ 主循环集成，**三件套一次给全**；附接线表、烧录方式（ST-Link/SWD 或 ISP+BOOT0）、声明"未经编译验证"及验证路径。骨架参考 [templates/main.c](templates/main.c)，API 细节查 [references/stm32-stdperiph-api.md](references/stm32-stdperiph-api.md)，典型场景查 [references/peripheral-recipes.md](references/peripheral-recipes.md)。多文件工程按 [assets/spl-project-template.md](assets/spl-project-template.md) §7 的模块化布局（每外设一模块，向量名全工程唯一，NVIC 分组全工程一次）。引用寄存器位域/时序/命令时必须给出手册章节+页码（无出处标「待手册核对」），**不凭记忆写成确定断言**；注释写 why 不只写 what。
 4. **（纪律模式）静态检查到零违规**：
    ```
    python scripts/validate_generated.py <生成的全部.c文件> [--density md|hd|xl|f4|l0]
@@ -41,10 +41,11 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
    `--density` 可省略：自动推导（manifest mcu 字段 > 文件内 #include stm32f4xx.h 家族头/#define 宏 > 默认 md），推导来源见输出 `density_source`；多文件工程建议一并传入以启用跨文件 volatile 检查（第一遍全工程全局表）。
    所有 `VIOLATION` 必须修复后才能交付；每条 `WARNING` 必须逐条说明可接受的理由，不能静默忽略。退出码：0=通过，1=有违规，2=用法错误。
    宿主无 Python 时的降级路径：跳过 validator，人工逐条核对上方硬约束与本任务触及的 known-pitfalls 条目，并在交付声明中注明「静态检查未运行」。
-5. **（纪律模式）坑位申报**：触及 [references/known-pitfalls.md](references/known-pitfalls.md) 任何条目时，交付说明中显式指出涉及哪几条、代码如何规避。
-6. **（纪律模式）完整交付物**：代码 + 共享变量清单表（变量/谁写/谁读/保护方式）+ 看门狗喂狗点说明 + Flash/RAM 估算（Code+RO+RW≈Flash，RW+ZI≈RAM，见 [assets/spl-project-template.md](assets/spl-project-template.md)）。
+5. **（纪律模式）审查**：除规则化检查外，按 [references/review-checklist.md](references/review-checklist.md) 的 P0–P3 六维清单（内存安全 / 中断并发 / 硬件接口 / C 语言陷阱 / 架构 / 安全）逐维过一遍；交付说明列「级别 + 位置 + 依据（规则/坑号/手册）+ 修法」，P0/P1 清零才可交付。
+6. **（纪律模式）坑位申报**：触及 [references/known-pitfalls.md](references/known-pitfalls.md) 任何条目时，交付说明中显式指出涉及哪几条、代码如何规避。
+7. **（纪律模式）完整交付物**：代码 + 共享变量清单表（变量/谁写/谁读/保护方式）+ 看门狗喂狗点说明 + Flash/RAM 估算（Code+RO+RW≈Flash，RW+ZI≈RAM，见 [assets/spl-project-template.md](assets/spl-project-template.md)）。
 
-7. **交付契约（每次交付末尾的分项报告，两种模式都要）**：逐项如实填写，不确定的写「未做」，**不得把「代码写完」表述为「已验证」**：
+8. **交付契约（每次交付末尾的分项报告，两种模式都要）**：逐项如实填写，不确定的写「未做」，**不得把「代码写完」表述为「已验证」**：
    ```text
    交付契约
    - 改了什么：<文件/函数清单；新增 or 修改>
@@ -56,6 +57,7 @@ description: STM32 固件代码生成与工程纪律技能：SPL/HAL × 裸机/F
    ```
 
    **安全硬规则（任何模式都不可协商）**：烧录/擦除/改选项字节（含解除读保护 RDP）/使能电机·加热等执行器之前，先读 [references/hardware-safety.md](references/hardware-safety.md)，列出「要执行的命令 + 影响 + 回退路径」等用户确认；执行器上电默认断电/失能；RDP level 2 不可逆，必须向用户提问而不是替用户决定；没接过硬件就在「物理检查」写「未执行」。
+   **验证层**：构建 / 烧录 / 调试 / 寄存器核对按 [references/toolchain-verify.md](references/toolchain-verify.md) 的六层金字塔走；该层没做过就在交付契约写「未做」，命令均为方法参考（本机未安装相关工具）。
 
 ## 硬约束（纪律模式不可协商；快速模式强烈建议）
 
@@ -113,6 +115,8 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 - [ ] 交付里写的寄存器期望值 / 位域常量（如 `RCC->PLLCFGR == 0x...`）用脚本或按位拼式算出，不凭心算；验证步骤优先写「读寄存器反算」
 - [ ] 交付契约六项已逐项如实填写（未做写「未做」）
 - [ ] 执行器上电默认断电/失能；擦除/选项字节/使能前已获用户确认
+- [ ] 交付中引用的寄存器位域/时序/命令给出手册章节（或标「待手册核对」），无凭记忆断言
+- [ ] （纪律模式）已按 review-checklist.md 六维自审，P0/P1 清零；构建/烧录/调试只声明实际跑过的层
 - [ ] 没接过硬件：未声称任何「已上板验证」
 
 ## 资源（领域文档全量索引已迁出）
@@ -120,7 +124,7 @@ depends: stm32f10x_rcc.c, stm32f10x_usart.c
 `references/` 的全部领域文档（SPL/HAL API 与配方、RTOS 集成、F1/F4/L0/WB 家族、电机/显示/联网/低功耗/IAP 等工程沉淀、
 坑清单与症状速查）按「何时读」细索引放在 [references/index.md](references/index.md)——**动手前按任务查该表并打开命中的文档**；
 F4 先读 `f4-family-notes.md`，写 ISR 前读 `isr-and-concurrency-rules.md`，交付前查 `known-pitfalls.md` 域速查。
-**安全硬规则**：烧录/擦除/选项字节/执行器使能前读 `references/hardware-safety.md`（见工作流程第 7 步交付契约）。
+**安全硬规则**：烧录/擦除/选项字节/执行器使能前读 `references/hardware-safety.md`（见工作流程第 8 步交付契约）。
 
 模板/脚本/样例仍在下表：
 

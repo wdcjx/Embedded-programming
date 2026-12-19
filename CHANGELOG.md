@@ -1,5 +1,16 @@
 # CHANGELOG — embed 技能
 
+## v0.16.3（2026-12-20）
+
+**按知识缺口调研落地三篇新文档（调试手册 / 工具链与上板验证 / 审查清单），SKILL 接入审查步骤与手册引用约定**：
+
+- 新增 `references/debug-playbook.md`：证据优先的七步调试状态机（INIT→REPRODUCE→COLLECT→HYPOTHESIS→LOCALIZE→PATCH→VERIFY）与三条铁律、证据采集表（复位原因/时钟/向量表/中断/节拍/串口/I2C/SPI/DMA/看门狗/低功耗/选项字节）、从供电到应用的分层定位、Top-10 高频根因（带坑号）、FreeRTOS 专项（取证 API 表、故障表、排查动作）、内存损坏与栈/堆异常、DMA 专项、总线物理层速查、观测通道选型、修完验证与沉淀、检查单。流程框架借鉴 `notnameuse/embedded-debug-skill` 并改写适配本库，专项以 114 条实测坑为据；未在本库实测的手段标「方法参考」。
+- 新增 `references/toolchain-verify.md`：六层验证金字塔（L0 静态→L5 异常场景）与交付契约对应；Keil UV4 命令行/GCC- CMake/IAR/CubeIDE 构建命令与失败速查；CubeProgrammer/OpenOCD/pyOCD/probe-rs/J-Link/串口 ISP 烧录命令与失败速查；GDB 接入/看门狗冻结/低功耗调试注意/寄存器核对（期望值用脚本算，附 PLLCFGR 位域示例）与上板失败速查；自动化边界与 HIL 白名单思路。**本机未安装上述工具链/调试器，命令全部声明为方法参考（未实测）**，来源 `zhinkgit/embeddedskills`、`XZhaoSudo/stm32debug-skill`、`TaoCosmo-Dev/STM32_AutoDebug_Universal_Kit`、`Open-CMSIS-Pack/cmsis-skills`。
+- 新增 `references/review-checklist.md`：P0–P3 分级定义、六维审查清单（内存安全 / 中断与并发 / 硬件接口 / C 语言与代码正确性 / 架构与可维护性 / 安全与可靠性，每条标坑号或 CERT/MISRA 参考）、validator R1–R15 ↔ 审查条目对照、报告模板与示例 finding、MISRA-C/CERT-C 速查（规范参考，未做合规认证）。框架借鉴 `ylongw/embedded-review`（48★，双模型交叉审查）。
+- `SKILL.md`：工作流程第 0 步接入 debug-playbook；第 3 步加手册引用约定（章节+页码或「待手册核对」，不凭记忆断言）；新增第 5 步「审查」（六维清单，P0/P1 清零），原 5/6/7 顺延为 6/7/8；交付契约加验证层声明；自检清单加 2 条；description 补「调试、编译烧录」触发词；安全硬规则处的步骤引用同步改为第 8 步；known-pitfalls 顶部的步骤引用改为第 6 步。
+- `references/index.md` 加 3 行；`README.md` 篇数 53→56（中英两处）、能力表加「调试、审查与上板验证」行、文件树加 3 行。
+- 坑清单不变（114 条）：本轮为方法论/规范类增量，不凑新坑；CI 项数不变（42 项）。
+
 ## v0.16.2（2026-12-17）
 
 **参照 dsh-stm32（JingYu-er/dsh-stm32）补齐发布形态护栏与反馈模板；技能知识内容不变**：

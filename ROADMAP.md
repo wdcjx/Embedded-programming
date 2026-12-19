@@ -2,6 +2,16 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.16.3（2026-12-20）— 调试手册 + 工具链上板验证 + 审查清单
+
+**来源**：用户调研同类技能后提出「需要」：把同类技能里明显更好的知识补进本库（落地三篇新文档 + SKILL 接入）。
+
+- [x] `references/debug-playbook.md`：七步状态机/证据采集表/分层定位/FreeRTOS 专项/DMA·内存损坏·总线速查/观测通道（借鉴 notnameuse/embedded-debug-skill 框架，方法参考标注）
+- [x] `references/toolchain-verify.md`：六层验证金字塔 + 四种构建 + 六种烧录工具 + GDB/寄存器核对 + 上板失败速查（本机未实测声明）
+- [x] `references/review-checklist.md`：P0–P3 六维清单 + validator 规则对照 + 报告模板 + MISRA-C 速查（规范参考，借鉴 ylongw/embedded-review）
+- [x] SKILL.md 接入：第 0 步调试手册、第 3 步手册引用约定、第 5 步审查（步骤顺延）、自检清单、description 触发词；index.md/README 56 篇
+- [ ] 待办（等实测样本升级）：SWO/ITM、逻辑分析仪、HIL 自动化等「方法参考」项
+
 ## v0.16.2（2026-12-17）— 发布形态护栏与反馈模板（借鉴 dsh-stm32）
 
 **来源**：用户要求调研 JingYu-er/dsh-stm32 并直接借鉴明显更好的做法。
