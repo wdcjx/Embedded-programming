@@ -2,6 +2,19 @@
 
 > 使用中持续完善。完成打 [x]，进行中打 [~]，未开始留 [ ]。
 
+## v0.16.4（2026-12-20）— 中优先 5 项：分层架构 + 板级档案 + RTOS 选型 + MISRA 速查 + CAN-FD/UDS/J1939
+
+**来源**：用户（「补一下中吧」）选定知识缺口调研中尚未落地的 5 个中优先项。
+
+- [x] `references/project-architecture.md` + `templates/layered/`：五层依赖规则与接口表、风格对照、迁移 5 步、检查单（脚手架**未编译验证**声明）
+- [x] `references/board-profiles.md`：F1/F4/F411/L0/WB 13 块板档案 + 新板登记模板（以原理图为准声明）
+- [x] `references/rtos-selection.md`：裸机 vs RTOS 决策、五内核对照、API 对照、迁移速查、资源预算（RTX5 无样本；Zephyr/RT-Thread 仅读码样本声明）
+- [x] `references/misra-c-quickref.md`：四概念、MISRA-C 高频规则、CERT-C、114 坑↔条文对照、工具命令、偏差模板（非合规认证声明）
+- [x] `references/can-fdcan-uds-quickref.md`：位时序公式/UDS 服务表/J1939 速查（FDCAN/UDS/J1939 **无实测样本**声明）
+- [x] 索引更新：index.md +5 行、README 篇数 56→61（中英）、文件树 +6 行、能力表 +「工程结构与选型」行、版本 0.16.4
+- [x] CI 42 项 PASS；坑 114 不变
+- [ ] 等实测样本：FDCAN/UDS/J1939 上板、RTX5 与 Zephyr/RT-Thread 应用级、`templates/layered/` 加入 arm-gcc 编译验证
+
 ## v0.16.3（2026-12-20）— 调试手册 + 工具链上板验证 + 审查清单
 
 **来源**：用户调研同类技能后提出「需要」：把同类技能里明显更好的知识补进本库（落地三篇新文档 + SKILL 接入）。

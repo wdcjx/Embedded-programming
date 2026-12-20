@@ -97,3 +97,4 @@ Project/
 - NVIC_Init 允许分散在各模块，但 **NVIC_PriorityGroupConfig 必须全工程一次**（集中在 sys.c 最先调用）；
 - 模块对外只暴露 `xxx_init()/xxx_task()/xxx_get()` 类接口，跨模块共享数据走 `.h` 里的 extern volatile + 临界区；
 - 生成新模块时给用户明确的"加入 Keil 工程"步骤：Project 窗口对应 Group → Add Existing Files，C/C++ include path 加模块目录。
+- 五层分层骨架（APP/MODULE/INTERFACE/BSP/PLATFORM）、依赖规则与迁移步骤见 `references/project-architecture.md`；对应脚手架 `templates/layered/`（未编译验证声明，首次使用自行编译）。

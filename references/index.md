@@ -13,11 +13,13 @@
 | `references/oled-ssd1306.md` | 驱动 SSD1306 0.96" OLED（I2C/SPI 双版） |
 | `references/fsmc-lcd-ili9341.md` | FSMC 并口 TFT-LCD（ILI9341/9328） |
 | `references/f4-family-notes.md` | **生成 F4 先读**：时钟树模板/F1→F4 差异/换轨清单 |
+| `references/board-profiles.md` | **生成新板 / 换板 / 登记新板时读**：F1/F4/L0/WB 板级档案表（引脚·时钟·样本）+ 新板登记模板 |
 | `references/gsm-at-sms.md` | GSM AT 短信报警（注网/CMGS/超时范式/节流） |
 | `references/hal-basics.md` | HAL 轨入门：CubeMX 工作流/句柄/回调=F1 坑/RTOS 铁律；头部节速查 |
 | `references/hal-driver-patterns.md` | HAL 第三方驱动范式（I2C/SPI 时序/DWT 延时/传感器/通信移植层） |
 | `references/display-storage-hal.md` | LCD 四总线（SPI/FSMC/FMC/LTDC+DMA2D）+SDRAM+QSPI 器件级 |
 | `references/freertos-hal-integration.md` | HAL+FreeRTOS 集成（时基 TIM/三宏联动/双堆模型） |
+| `references/rtos-selection.md` | **选 RTOS / 换 RTOS 时读**：五内核对照（FreeRTOS/RTX5/Zephyr/RT-Thread/ThreadX）/API 对照/迁移速查/预算（诚实声明） |
 | `references/grbl-port-f407.md` | 移植裸机强实时库（GRBL 等）：职责表/让步点/ISR 安全化 |
 | `references/quad-drone-spl.md` | 四轴遥控/飞控：串级 PID/时间片调度/NRF 链路/X 混控/安全链 |
 | `references/balance-car-spl.md` | 平衡车三环：事件驱动节拍/并联合成/实测参数 |
@@ -39,6 +41,7 @@
 | `references/bms-bq769x0-hal.md` | **BMS/AFE 首见**：BQ769x0 驱动+依赖注入三通道+36 用例测试+双模式入口 |
 | `references/portable-lib-design.md` | **写可复用单文件库时读**：事件回调/位域压缩/锁外回调/mock 单测（MultiButton 全解） |
 | `references/host-driver-testing.md` | **给自写驱动加单测时读**：合成激励+双路径互证/弱符号注入/寄存器 mock（含未实测声明） |
+| `references/project-architecture.md` | **多文件工程 / 分层 / 模块化骨架时读**：五层依赖规则 + 脚手架 templates/layered/（未编译声明）+ 风格对照 |
 | `references/gcc-cmake-toolchain.md` | **要 GCC/CMake 交叉编译工程时读**：toolchain.cmake/.ld 六符号/启动文件密度表/printf _write |
 | `references/memory-layout-linker.md` | **做 Flash 分区/IAP 布局/参数页/磨损均衡/NoInit 时读**：四范式选型+成对数字规矩 |
 | `references/ll-driver-decision.md` | **用户点名 LL 或 Flash≤16K 时读**：压力档位/混用规则/纪律迁移/validator 边界 |
@@ -49,6 +52,7 @@
 | `references/hardfault-forensics.md` | **崩溃/死机/HardFault 时读**：CFSR 速查表/栈帧解读/取证模板接入/复位带证据 |
 | `references/ota-secure-patch-boot.md` | **OTA/差分升级/固件签名/防回滚时读**：双 slot 布局/.sfb 字节级格式/ECDSA+AES-CBC/密钥转 opcode/IV 纪律（设计参考） |
 | `references/canopen-node-porting.md` | **CANopen 从机/协议栈移植时读**：v4 线程契约/通信复位环/帧 ID 表/空锁宏与 ISR 忙等两坑（读码样本） |
+| `references/can-fdcan-uds-quickref.md` | **写/改 CAN、CAN-FD、UDS 诊断、J1939 时读**：位时序公式/FDCAN 要点/ISO-TP 与 UDS 服务表/J1939 PGN（FD/UDS/J1939 未实测声明） |
 | `references/lwip-ethernet-hal.md` | **以太网/LwIP/TCP/UDP/MQTT 联网时读**：三代移植形态（RTOS 零拷贝/旧式复制/裸机）/lwipopts 起步值/新旧 HAL API 世代差（读码样本） |
 | `references/rtt-logger-porting.md` | **RTT/J-Link 实时日志/printf 重定向/J-Scope 时读**：无锁环形缓冲与 DMB/LOCK 四档/三 MODE/Syscalls 四工具链钩子（读码样本） |
 | `references/shell-cli-design.md` | **加串口命令调试入口时读**：零依赖最小 shell/ISR 只搬字节/行编辑边界 |
@@ -59,6 +63,7 @@
 | `references/debug-playbook.md` | **排错流程与专项时读**：七步状态机/证据采集表/分层定位/FreeRTOS 取证 API/DMA·内存损坏·总线速查/观测通道（方法参考已标注） |
 | `references/toolchain-verify.md` | **编译/烧录/调试/寄存器核对时读**：六层验证金字塔/Keil·GCC·IAR·CubeProgrammer·OpenOCD·pyOCD·probe-rs·J-Link 命令+失败速查（本机未实测声明） |
 | `references/review-checklist.md` | **交付前自审/审查 diff 时读**：P0–P3 六维清单+validator 规则对照+报告模板+MISRA-C 速查（规范参考） |
+| `references/misra-c-quickref.md` | **审查代码 / 合规口径（MISRA-C/CERT-C）时读**：高频规则表/坑号对照/工具命令/偏差模板 |
 | `references/symptom-quickref.md` | 症状速查：死机/挂死/数据乱 → 根因反查表（纪律） |
 | `references/spl-peripheral-checklist.md` | 各外设初始化顺序清单（纪律） |
 | `references/isr-and-concurrency-rules.md` | ISR 模板、volatile/原子性/临界区规则（纪律） |

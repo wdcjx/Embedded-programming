@@ -1,5 +1,17 @@
 # CHANGELOG — embed 技能
 
+## v0.16.4（2026-12-20）
+
+**按知识缺口调研补齐中优先 5 项（分层架构 / 板级档案 / RTOS 选型 / MISRA 速查 / CAN-FD·UDS·J1939），脚手架未编译声明**：
+
+- 新增 `references/project-architecture.md` + `templates/layered/`：五层（APP/MODULE/INTERFACE/BSP/PLATFORM）依赖规则与接口表代码、与库内风格（A/B/CubeMX/RTOS）对照、10 条规则（对接 validator R2/R9/R14/R15 与坑 20/25/68/71/85/110）、迁移旧工程 5 步、检查单；`templates/layered/` 为可读骨架（未纳入 CI 编译、未上板，首次使用自行编译）。
+- 新增 `references/board-profiles.md`：13 块实测/读码板卡档案（F103C8/C6/RC/VC/ZE、F407VE/ZE/ZG、F411CEU6、F401RE、L053/L082、WB55/WB15：引脚·时钟·外设·样本·注意点）+ 共性提醒（以原理图为准 / `.ioc` 漂移坑 72 / HSE 改档坑 55）+ 新板登记模板 + 检查单。
+- 新增 `references/rtos-selection.md`：裸机还是 RTOS 决策、五大内核（FreeRTOS/RTX5/Zephyr/RT-Thread/Eclipse ThreadX）对照（许可证/定位/API/构建/生态/样本）、最小 API 对照表、中断优先级硬规则、迁移速查（ThreadX 三处改造/Zephyr HWMv2/RT-Thread HSI 模板）、资源预算与测量、选型检查单；RTX5 无样本、Zephyr/RT-Thread 仅读码样本，均如实标注。
+- 新增 `references/misra-c-quickref.md`：可判定性/合规/覆盖/偏差四概念、MISRA-C 高频规则速查表（落地前对照官方文档）、CERT-C 常见规则、**库内 114 条实测坑 ↔ MISRA/CERT 条文对照**、静态检查工具命令（cppcheck/clang-tidy/GCC 警告，方法参考）、偏差记录模板、审查检查单与责任边界声明（非合规认证）。
+- 新增 `references/can-fdcan-uds-quickref.md`：Classic CAN 位时序公式与计算样例、过滤器/F1 上拉/共享向量/坑 80/81/110、CAN-FD FDCAN 要点（未实测）、ISO-TP PCI 帧与 UDS 常用服务表（0x10/11/27/28/3E/22/2E/31/19/14/34/36/37 + NRC）、J1939 29 位 ID/PGN/TP/地址声明（未实测）、坑清单、五层验证方式与检查单；CAN-FD/UDS/J1939 **本库无实测样本**已声明。
+- 索引与声明：`references/index.md` 加 5 行；`README.md` 篇数 56→61（中英两处）、文件树加 5 行 + `templates/layered/` 行、能力表加「工程结构与选型」行；`SKILL.md`、`package.json` 版本 0.16.3→0.16.4；`assets/spl-project-template.md` §7 末尾加五层骨架指针。
+- 坑清单不变（114 条；方法论/速查类增量，不凑新坑）；CI 项数不变（42 项；`templates/layered/` 不进 arm-gcc 编译，已声明）。
+
 ## v0.16.3（2026-12-20）
 
 **按知识缺口调研落地三篇新文档（调试手册 / 工具链与上板验证 / 审查清单），SKILL 接入审查步骤与手册引用约定**：

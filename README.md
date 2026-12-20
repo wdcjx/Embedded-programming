@@ -114,6 +114,7 @@
 | **电池管理系统（BMS）** | PackLink-BMS（F103C8T6+BQ76940 9 串，HAL+FreeRTOS，**首个 BMS/AFE 样本+首个带单元测试工程**）：BQ769x0 驱动全解（9S 逻辑→VC 通道索引表/GAIN+OFFSET 每次采样重读抗漂移/OV-UV trip 逆换算/SYS_STAT 映射/均衡寄存器 idx÷5 选位/wake 时序）、依赖注入三通道（运行时 bind/ops 虚表/__weak 存储钩子→业务零 HAL 依赖）、软件保护回差策略+手动 MOS 与保护优先级（开 MOS 必清锁存）、SOC 双路径（OCV 七点重锚+安时积分）、通信三协议共享命令处理器（RS485 ASCII/50B 工具帧/CAN 0x01~07+0x101 ACK）、BQRAW 诊断事务=volatile 标志+跳拍软互斥、36 用例 fail-fast 手写 runner+fake 后端注入、裸机/RTOS 双模式同一套业务 | ✅ BMS 工程实测（v0.10.8，BQ769x0/单元测试首见） |
 | **主机侧单测** | `templates/attitude_mahony.c/h` 与 `templates/shell.c/h` 的配套主机单测范式（`host-driver-testing.md`）：合成激励+双路径互证（激励闭式与滤波器内部公式零共享，19 断言理论值精确命中）、链接期弱符号注入（被测代码零改动的输出捕获，29 断言）、固定种子 LCG 可复现噪声、白盒机制用例（ki=0 稳态=asin(bias/kp)）、寄存器映射 mock（声明未实测）——CI host-test 每天真跑 | ✅ 双绿（19+29 断言） |
 | **调试、审查与上板验证** | 调试手册（debug-playbook.md）：七步排查状态机/证据采集表（复位原因·时钟·VTOR·外设 SR·DMA 标志）/从供电到应用的分层定位/FreeRTOS 取证 API 与故障表（栈高水位·堆·任务状态·优先级反转钩子）/内存损坏·DMA·总线物理层速查/观测通道选型；代码审查（review-checklist.md）：P0–P3 分级+六维检查表（内存安全/中断并发/硬件接口/C 语言陷阱/架构/安全）+validator 规则对照+报告模板+MISRA-C 速查（规范参考）；工具链与上板（toolchain-verify.md）：六层验证金字塔+Keil/GCC/IAR/CubeIDE 构建+CubeProgrammer/OpenOCD/pyOCD/probe-rs/J-Link/串口 ISP 烧录+GDB 寄存器核对（工具链命令均为**方法参考，本机未实测**） | 📖 方法+库内实测坑（v0.16.3） |
+| **工程结构与选型** | 五层分层与模板（project-architecture.md + templates/layered/：APP/MODULE/INTERFACE/BSP/PLATFORM）、板级档案（board-profiles.md：13 块板 + 新板登记模板）、RTOS 选型对照（rtos-selection.md：FreeRTOS/RTX5/Zephyr/RT-Thread/ThreadX API 对照+迁移速查，RTX5/Zephyr/RT-Thread 无应用级实测声明）、MISRA-C/CERT-C 速查（misra-c-quickref.md）、CAN/FDCAN/UDS/J1939 速查（can-fdcan-uds-quickref.md；FD/UDS/J1939 无上板样本） | 📖 文档 + 脚手架（脚手架未编译验证；v0.16.4） |
 | **工程纪律与静态检查** | `validate_generated.py` v1.2.1（15 条规则带 ID R1~R15、`--format json`、GPIO 端口存在性检查）：时钟使能顺序、volatile/ISR 纪律、ISR 阻塞调用、等待超时、NVIC 分组、向量名、HAL 回调、RTOS API 误用——VIOLATION 清零才交付；坑清单 114 条（每条症状/原因/修法）；症状速查 14 条反查表；`__HAL_LOCK`/Mutex/临界区/栈堆精算/Cache+DMA 现场可靠性知识；`detect_mcu_project.py` 工程结构识别（Keil/IAR/CubeMX/CMake/PlatformIO/GCC 链接脚本 → 芯片/库/RTOS/HSE/主频/链接区/VTOR/密度宏，每项附证据并列出矛盾）；`check_eval_answer.py` 行为契约答复的信号核对 | ✅ 四道 CI 防线：42 项静态回归 + arm-gcc 真实编译模板 |
 
 ## 纪律是怎么保证的：三层防线
@@ -123,7 +124,7 @@
 | 层 | 机制 | 管什么 | 强度 |
 |---|---|---|---|
 | ① 结构层 | SKILL.md 每次会话强制加载：工作流程、硬约束、自检清单 | 模式路由（SPL/HAL × 裸机/RTOS 四轨）、交付四件套（代码+接线表+烧录方式+未编译声明）、默认假设芯片与引脚表先行；**每次交付末尾的分项交付契约**（改了什么/跑过什么/是否接过硬件/物理检查/坑位/剩余风险——没接过硬件必须写「未执行」）；危险动作（擦除/选项字节/使能执行器）先授权 | 硬性，不依赖模型状态 |
-| ② 知识层 | 56 篇 references 按需注入（index.md 资源索引=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
+| ② 知识层 | 61 篇 references 按需注入（index.md 资源索引=路由表：生成 F4 先读 f4-family-notes、写 ISR 前读 isr-and-concurrency-rules） | 领域正确性：外设时序、RTOS 原语、114 条实测坑的反面模式 | 生成对应领域代码时命中 |
 | ③ 客观层 | 改既有工程先跑 `detect_mcu_project.py`，从工程文件取事实（芯片/库/时钟/链接区），不靠模型目测；validator 脚本跑生成的每个 .c 文件，**VIOLATION 清零才交付**；多文件工程自动聚合所有 EMBED MANIFEST 声明块做跨文件检查；CI 四道防线（42 项静态回归 + 15 条规则级单测 + 聚合用例 + **arm-gcc 真实编译模板与示例**） | 单文件：时钟顺序、volatile、ISR 阻塞、等待超时、NVIC 分组、向量名等约 20 类；跨文件：引脚冲突、中断向量重复 | 机器兜底，不采信模型自述 |
 
 **诚实的边界**（写在这里而不是藏起来）：
@@ -208,14 +209,17 @@ embed/                                # 单一技能：快速生成 + 工程纪�
 │   ├── hal-basics.md                 # HAL 轨：CubeMX/句柄模型/SPL→HAL 对照/F1 坑/RTOS 铁律
 │   ├── hal-driver-patterns.md        # HAL 第三方驱动范式（I2C/SPI/DWT 延时/传感器读数/W5500+DW1000 移植层，HAL_Driver_Lib 基准）
 │   ├── freertos-hal-integration.md   # HAL+FreeRTOS 完整集成（CubeMX 实测：时基 TIM2/三宏联动/双堆）
+│   ├── rtos-selection.md             # RTOS 选型对照：FreeRTOS/RTX5/Zephyr/RT-Thread/ThreadX API 对照+迁移速查（诚实声明）
 │   ├── grbl-port-f407.md             # 裸机强实时库→STM32+FreeRTOS 移植范式（GRBL/F407 实测）
 │   ├── hal-freertos-field-guide.md   # 现场可靠性：__HAL_LOCK/Mutex/临界区/栈堆精算/Cache+DMA/低功耗
 │   ├── symptom-quickref.md           # 症状速查：死机/挂死/数据乱 → 根因反查
 │   ├── debug-playbook.md             # 调试手册：七步状态机/证据采集表/分层定位/FreeRTOS·DMA·缓存·总线专项/观测通道
 │   ├── toolchain-verify.md           # 工具链与上板验证：六层金字塔/Keil·GCC·IAR 构建/多种烧录工具/GDB 寄存器核对（方法参考）
 │   ├── review-checklist.md           # 审查清单：P0–P3 六维+validator 规则对照+报告模板+MISRA-C 速查（规范参考）
+│   ├── misra-c-quickref.md           # MISRA-C/CERT-C 速查：四概念/高频规则表/114 坑↔条文对照/工具命令/偏差模板
 │   ├── fsmc-lcd-ili9341.md           # FSMC 驱 TFT-LCD（ILI9341，HD/XL）：地址译码/时序/绘图/坑
 │   ├── f4-family-notes.md            # F4 起步（F407VET6 实测）：168MHz 时钟树/F1→F4 差异对照/换轨清单
+│   ├── board-profiles.md             # 板级档案：F1/F4/L0/WB 13 块板（引脚·时钟·样本）+ 新板登记模板
 │   ├── gsm-at-sms.md                 # GSM 模块 AT 短信报警（SIM800/900）：注网自检/CMGS/回读+超时/节流
 │   ├── quad-drone-spl.md             # 2.4G 四轴遥控/飞控双机系统（F103 SPL 实测）：串级 PID/NRF 链路/混控/安全链
 │   ├── balance-car-spl.md            # 两轮平衡小车（F103 SPL 实测）：事件驱动节拍/三环并联合成/现场妥协与安全链对比
@@ -237,6 +241,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── bms-bq769x0-hal.md          # PackLink-BMS 电池管理（BQ769x0 AFE/单元测试首见）：依赖注入三通道/保护回差/SOC 双路径/36 用例
   ├── portable-lib-design.md       # 可移植单文件库设计范式（MultiButton 全解）：事件回调/位域压缩/锁外回调/mock 单测
   ├── host-driver-testing.md       # 驱动主机侧单测范式：合成激励双路径互证/弱符号注入/寄存器 mock（未实测声明）
+  ├── project-architecture.md     # 五层分层与模块化模板：依赖规则/接口表/迁移步骤/脚手架 templates/layered/（未编译声明）
   ├── gcc-cmake-toolchain.md       # GCC/CMake 交叉编译模板：toolchain.cmake/.ld 六符号/启动文件密度表（链接级未实测声明）
   ├── memory-layout-linker.md      # 内存布局与链接：Flash 四范式/VTOR 五件套/掉电三要素/磨损均衡/NoInit/CCM 警示
   ├── ll-driver-decision.md        # LL 库决策：压力档位/同外设不混/纪律迁移全裸露/validator LL 宏盲区声明
@@ -249,6 +254,7 @@ embed/                                # 单一技能：快速生成 + 工程纪�
   ├── attitude-estimation-whitebox.md # 姿态白盒：传感器模型/Mahony 滤波/yaw 可观性/合成激励单测
   ├── ota-secure-patch-boot.md       # OTA 安全差分启动：双 slot/.sfb 格式/ECDSA+AES/密钥转 opcode（设计参考）
   ├── canopen-node-porting.md         # CANopen 协议栈移植：v4 线程契约/帧 ID 表/移植四洞（读码样本）
+  ├── can-fdcan-uds-quickref.md      # CAN/FDCAN/UDS/J1939 速查：位时序公式/ISO-TP 帧格式/UDS 服务表/J1939 PGN（FD/UDS/J1939 未实测）
   ├── lwip-ethernet-hal.md            # 以太网 LwIP 移植：三代形态/新旧 HAL API 世代差/检查单 10 条（读码样本）
   ├── rtt-logger-porting.md           # RTT 实时日志移植：无锁环形缓冲/DMB 内存序/LOCK 四档/J-Scope 复用（读码样本）
   ├── hardware-safety.md             # 首次上电/烧录擦除/选项字节 RDP/执行器使能：安全默认态与动作授权
@@ -265,7 +271,8 @@ embed/                                # 单一技能：快速生成 + 工程纪�
 │   ├── shell.c / shell.h             # 最小串口命令终端（零依赖：环形缓冲+行编辑+命令表）
 │   ├── attitude_mahony.c / .h        # 六轴 Mahony 姿态滤波（零依赖：PI 修正+四元数积分）
 │   ├── FreeRTOSConfig.h              # F103 中密度 FreeRTOS 配置模板（Kernel 10.x~11.x）
-│   └── main_hal.c                    # 裸机 HAL 骨架（CubeMX 对照 + 手写起点）
+│   ├── main_hal.c                    # 裸机 HAL 骨架（CubeMX 对照 + 手写起点）
+│   └── layered/                      # 五层分层骨架（APP/MODULE/INTERFACE/BSP/PLATFORM；未编译声明，见 project-architecture.md）
 ├── assets/
 │   ├── spl-project-template.md       # Keil 工程组织/必配项/占用估算
 │   └── images/                       # 首页真实案例展示图
@@ -325,7 +332,7 @@ complete, discipline-checked firmware on its own.
 
 Discipline does not rely on the model behaving well — it is enforced by
 three layers: **① structure** (SKILL.md workflow/hard constraints/checklist
-loaded every session), **② knowledge** (56 on-demand reference docs routed
+loaded every session), **② knowledge** (61 on-demand reference docs routed
 by domain), **③ objective** (the validator script — VIOLATION must reach
 zero before delivery; for multi-file projects it also aggregates the
 machine-readable `EMBED MANIFEST` block in each delivered file to catch
